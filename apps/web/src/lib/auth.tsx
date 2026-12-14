@@ -23,25 +23,6 @@ export const useAuth = () => useContext(AuthContext);
  *  deciding. */
 const isPublicPath = (p: string) => p === "/" || p === "/login" || p === "/invite" || p === "/legal" || p.startsWith("/legal/");
 
-/** Readable marker the middleware sets after it has validated the session
- *  for this page load (read-only check, no rotation). When present, the
- *  client paints immediately and skips its own refresh round-trip. The
- *  access token fills in lazily via apiFetch's 401 -> refresh on the
- *  first data call. */
-const VALIDATED_MARKER = "zs_v";
-function hasValidatedMarker(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.cookie.split(";").some((c) => c.trim().startsWith(VALIDATED_MARKER + "="));
-}
-
-/** Set by the middleware when it determined there is NO live session for
- *  this load: the client can paint the signed-out outcome immediately
- *  instead of spinning on its own refresh round-trip. */
-const ANON_MARKER = "zs_a";
-function hasAnonMarker(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.cookie.split(";").some((c) => c.trim().startsWith(ANON_MARKER + "="));
-}
 export function AuthProvider({ children, initialAuth }: { children: ReactNode; initialAuth?: "valid" | "anon" | null }) {
   // The middleware's verdict (via the layout) lets the very first paint —
   // including the server render — be the right page. It is trusted exactly
@@ -64,14 +45,6 @@ export function AuthProvider({ children, initialAuth }: { children: ReactNode; i
       let authenticated: boolean;
       if (getToken()) {
         authenticated = true;
-      } else if (hasValidatedMarker()) {
-        // The middleware already validated the session for this load —
-        // trust it and paint now instead of spinning on our own refresh.
-        authenticated = true;
-      } else if (hasAnonMarker()) {
-        // The middleware already determined there is no live session —
-        // skip the refresh round-trip and paint the outcome directly.
-        authenticated = false;
       } else {
         authenticated = await refreshAccessToken();
       }
@@ -89,7 +62,6 @@ export function AuthProvider({ children, initialAuth }: { children: ReactNode; i
     // state clears regardless of the outcome.
     void apiFetch("/auth/logout", { method: "POST", body: JSON.stringify({}) }).catch(() => undefined);
     clearToken();
-    document.cookie = `${VALIDATED_MARKER}=; Path=/; Max-Age=0`;
     setState({ ready: true, authenticated: false });
     router.replace("/login");
   };
@@ -105,9 +77,7 @@ export function AuthProvider({ children, initialAuth }: { children: ReactNode; i
           still paint instantly — no redirect-away applies there. The home
           page (/) paints instantly too: the page renders the landing for
           signed-out visitors and the Overview for signed-in ones. */}
-      {state.ready ||
-      (pathname !== "/login" && (isPublicPath(pathname) || hasValidatedMarker())) ||
-      (pathname === "/login" && hasAnonMarker()) ? (
+      {state.ready || isPublicPath(pathname) ? (
         children
       ) : (
         <div

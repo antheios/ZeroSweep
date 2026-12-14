@@ -18,15 +18,6 @@ const STORAGE_KEY = "zs_cookie_consent";
 const CONSENT_COOKIE = "zs_consent";
 const CONSENT_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
-function readConsentCookie(): string | null {
-  for (const part of document.cookie.split(";")) {
-    const eq = part.indexOf("=");
-    if (eq < 0) continue;
-    if (part.slice(0, eq).trim() === CONSENT_COOKIE) return part.slice(eq + 1).trim();
-  }
-  return null;
-}
-
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
   const [details, setDetails] = useState(false);
@@ -34,7 +25,7 @@ export function CookieConsent() {
   useEffect(() => {
     let decided = false;
     try {
-      decided = Boolean(readConsentCookie() || window.localStorage.getItem(STORAGE_KEY));
+      decided = Boolean(window.localStorage.getItem(STORAGE_KEY));
     } catch {
       decided = false;
     }
@@ -45,13 +36,17 @@ export function CookieConsent() {
   }, []);
 
   function choose(choice: "accepted" | "declined") {
-    const secure = window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie =
-      `${CONSENT_COOKIE}=${choice}; Path=/; SameSite=Lax${secure}; Max-Age=${CONSENT_MAX_AGE_SECONDS}`;
+    // The consent cookie is set by the server as HttpOnly; the banner
+    // itself remembers the choice in localStorage.
+    void fetch("/consent", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ choice }),
+    }).catch(() => undefined);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ choice, at: new Date().toISOString() }));
     } catch {
-      // The cookie above is the record; localStorage is only a mirror.
+      // localStorage is the banner record; the cookie is the server record.
     }
     setVisible(false);
   }
