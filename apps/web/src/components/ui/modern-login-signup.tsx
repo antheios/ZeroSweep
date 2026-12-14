@@ -317,7 +317,7 @@ export default function Component() {
             {isLogin ? "Sign in to ZeroSweep" : "Sign up for ZeroSweep"}
           </h1>
           <p style={{ fontSize: "0.85rem", color: "#888", marginBottom: "0.85rem", lineHeight: 1.5 }}>
-            {isLogin ? "Sign in to your account." : "ZeroSweep is invite-only — it is not open for public sign-up."}
+            {isLogin ? "Sign in to your account." : "Sign-up is not open yet."}
           </p>
 
           {!isLogin ? (
@@ -412,7 +412,7 @@ export default function Component() {
               <>
                 Don&rsquo;t have an account?{" "}
                 <button type="button" onClick={() => switchMode(false)} style={toggleBtn}>
-                  It&rsquo;s invite-only
+                  Sign-up is not open yet
                 </button>
               </>
             ) : (
