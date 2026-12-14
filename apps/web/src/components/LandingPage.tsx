@@ -13,7 +13,7 @@ import "./landing.css";
  * yet, checks run inside after sign-in. Pricing / Docs / Changelog
  * keep the preview's placeholder links — those pages do not exist yet.
  * Footer Legal links are real: /legal/privacy, /legal/terms,
- * /legal/acceptable-use, /legal/security, /legal/subprocessors.
+ * /legal/acceptable-use, /legal/security.
  */
 export function LandingPage() {
   return (
@@ -132,7 +132,6 @@ export function LandingPage() {
             <Link href="/legal/terms">Terms of Service</Link>
             <Link href="/legal/acceptable-use">Acceptable Use</Link>
             <Link href="/legal/security">Security</Link>
-            <Link href="/legal/subprocessors">Subprocessors</Link>
           </div>
         </div>
         <div className="fbase">

@@ -353,13 +353,12 @@ export function Shell({ children }: { children: ReactNode }) {
             <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#131416]">ZeroSweep <span className="font-normal text-[#5d5f60]">Legal</span></span>
             <Link href="/login" className="shrink-0 text-[13px] font-medium text-[#131416] underline-offset-4 hover:underline">Sign in</Link>
           </div>
-          <nav aria-label="Legal documents" className="mx-auto grid max-w-3xl grid-cols-5">
+          <nav aria-label="Legal documents" className="mx-auto grid max-w-3xl grid-cols-4">
             {[
               { href: "/legal/terms", label: "Terms" },
               { href: "/legal/privacy", label: "Privacy" },
               { href: "/legal/acceptable-use", label: "Use Rules" },
               { href: "/legal/security", label: "Security" },
-              { href: "/legal/subprocessors", label: "Subprocessors" },
             ].map((d) => (
               <Link key={d.href} href={d.href}
                 className={`-mb-px border-b-2 py-2.5 text-center text-[12px] transition-colors ${pathname === d.href ? "border-[#1b6c80] font-medium text-[#131416]" : "border-transparent text-[#5d5f60] hover:text-[#131416]"}`}>
@@ -369,6 +368,27 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
         </header>
         <main className="mx-auto max-w-3xl px-5 py-8 md:py-12">{children}</main>
+        <footer className="border-t border-[#e8eaec] bg-white px-5">
+          <div className="mx-auto max-w-3xl py-8">
+            <div className="flex items-center gap-2.5">
+              <img src="/zerosweep-logo.png" alt="ZeroSweep logo" width={24} height={24} className="h-6 w-6 shrink-0 object-cover" />
+              <span className="text-[14px] font-semibold text-[#131416]">ZeroSweep</span>
+            </div>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#5d5f60]">
+              Authorized vulnerability assessment, governed by verified targets and approved scope.
+            </p>
+            <nav aria-label="Legal" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
+              <Link href="/legal/terms" className="text-[#5d5f60] hover:text-[#131416]">Terms of Service</Link>
+              <Link href="/legal/privacy" className="text-[#5d5f60] hover:text-[#131416]">Privacy Policy</Link>
+              <Link href="/legal/acceptable-use" className="text-[#5d5f60] hover:text-[#131416]">Acceptable Use</Link>
+              <Link href="/legal/security" className="text-[#5d5f60] hover:text-[#131416]">Security</Link>
+            </nav>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#e8eaec] pt-5 text-[12px] text-[#8E8E9A]">
+              <span>© 2026 ZeroSweep. All rights reserved.</span>
+              <a href="mailto:forapikeyonly2008@gmail.com" className="hover:text-[#131416]">forapikeyonly2008@gmail.com</a>
+            </div>
+          </div>
+        </footer>
       </div>
     );
   }

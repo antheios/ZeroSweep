@@ -29,7 +29,7 @@ export default function Page() {
           </section>
           <section className="py-5">
             <h3 className="mb-1.5 text-[15px] font-semibold text-[#131416]">AI processing</h3>
-            <p>When you use the copilot, normalized finding data is first passed through automated secret redaction — detected credentials and tokens are stripped — and only then sent to the configured AI provider to generate the answer. Account passwords and API keys are never sent. The providers used are listed on the Subprocessors page.</p>
+            <p>When you use the copilot, normalized finding data is first passed through automated secret redaction — detected credentials and tokens are stripped — and only then sent to the configured AI provider to generate the answer. Account passwords and API keys are never sent. Provider details are available to account holders on request.</p>
           </section>
           <section className="py-5">
             <h3 className="mb-1.5 text-[15px] font-semibold text-[#131416]">Tracking</h3>
@@ -45,7 +45,7 @@ export default function Page() {
           </section>
           <section className="py-5">
             <h3 className="mb-1.5 text-[15px] font-semibold text-[#131416]">Storage and security</h3>
-            <p>Data is stored with the providers listed under Subprocessors, over encrypted connections. Report artifacts live in private object storage that is not publicly readable. Access inside the platform is controlled by accounts, roles, and tenant isolation between organizations.</p>
+            <p>Data is stored with our hosting, database, and storage providers, over encrypted connections. Provider details are available to account holders on request. Report artifacts live in private object storage that is not publicly readable. Access inside the platform is controlled by accounts, roles, and tenant isolation between organizations.</p>
           </section>
           <section className="py-5">
             <h3 className="mb-1.5 text-[15px] font-semibold text-[#131416]">Retention and your rights</h3>

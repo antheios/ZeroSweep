@@ -261,7 +261,6 @@ export default function Component() {
         <Link href="/legal/privacy" style={{ color: "#888", textDecoration: "underline" }}>Privacy</Link>
         <Link href="/legal/acceptable-use" style={{ color: "#888", textDecoration: "underline" }}>Acceptable Use</Link>
         <Link href="/legal/security" style={{ color: "#888", textDecoration: "underline" }}>Security</Link>
-        <Link href="/legal/subprocessors" style={{ color: "#888", textDecoration: "underline" }}>Subprocessors</Link>
       </div>
     </div>
   );
