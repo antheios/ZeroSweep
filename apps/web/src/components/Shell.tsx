@@ -347,16 +347,13 @@ export function Shell({ children }: { children: ReactNode }) {
     // it). A slim header with a path back to sign-in is all they need.
     return (
       <div className="min-h-screen bg-[#eef3f6]">
-        <header className="border-b border-[#e8eaec] bg-white px-5 pt-4">
-          <div className="mx-auto flex max-w-3xl items-center gap-3 pb-4">
-            <img src="/zerosweep-logo.png" alt="ZeroSweep logo" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg object-cover" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#131416]">ZeroSweep</span>
-              <span className="block text-[11px] leading-tight text-[#5d5f60]">Legal documents</span>
-            </span>
-            <Link href="/login" className="shrink-0 bg-[#131416] px-3 py-2 text-[13px] font-medium text-white transition-opacity hover:opacity-85">Sign in</Link>
+        <header className="border-b border-[#e8eaec] bg-white px-5">
+          <div className="mx-auto flex h-14 max-w-3xl items-center gap-2.5">
+            <img src="/zerosweep-logo.png" alt="ZeroSweep logo" width={28} height={28} className="h-7 w-7 shrink-0 object-cover" />
+            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#131416]">ZeroSweep <span className="font-normal text-[#5d5f60]">Legal</span></span>
+            <Link href="/login" className="shrink-0 text-[13px] font-medium text-[#131416] underline-offset-4 hover:underline">Sign in</Link>
           </div>
-          <nav aria-label="Legal documents" className="mx-auto grid max-w-3xl grid-cols-5 border-t border-[#e8eaec]">
+          <nav aria-label="Legal documents" className="mx-auto grid max-w-3xl grid-cols-5">
             {[
               { href: "/legal/terms", label: "Terms" },
               { href: "/legal/privacy", label: "Privacy" },
@@ -365,7 +362,7 @@ export function Shell({ children }: { children: ReactNode }) {
               { href: "/legal/subprocessors", label: "Subprocessors" },
             ].map((d) => (
               <Link key={d.href} href={d.href}
-                className={`border-b-2 py-3 text-center text-[12.5px] transition-colors ${pathname === d.href ? "border-[#1b6c80] font-medium text-[#131416]" : "border-transparent text-[#5d5f60] hover:text-[#131416]"}`}>
+                className={`-mb-px border-b-2 py-2.5 text-center text-[12px] transition-colors ${pathname === d.href ? "border-[#1b6c80] font-medium text-[#131416]" : "border-transparent text-[#5d5f60] hover:text-[#131416]"}`}>
                 {d.label}
               </Link>
             ))}
