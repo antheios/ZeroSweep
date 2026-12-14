@@ -4,6 +4,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { Shell } from "@/components/Shell";
+import { CookieConsent } from "@/components/CookieConsent";
 
 export const metadata = { title: "ZeroSweep — Authorized VAPT Platform", description: "GUI-first automated VAPT and security-assessment orchestration platform." };
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className={`${plexSans.variable} ${plexMono.variable}`}>
         <AuthProvider initialAuth={initialAuth}>
           <Shell>{children}</Shell>
+          <CookieConsent />
         </AuthProvider>
       </body>
     </html>
