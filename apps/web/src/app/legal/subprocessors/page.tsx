@@ -13,12 +13,12 @@ export default function Page() {
       <Card>
         <div className="space-y-5 text-sm leading-relaxed text-slate-300">
           <section>
-            <h3 className="mb-1 font-semibold text-white">Render — application hosting</h3>
-            <p>Runs the web console, API, AI service, and background worker (United States). Processes all service traffic in transit.</p>
+            <h3 className="mb-1 font-semibold text-white">Oracle Cloud — application hosting</h3>
+            <p>Runs the web console, API, AI service, and background worker (Mumbai, India). Processes all service traffic in transit.</p>
           </section>
           <section>
             <h3 className="mb-1 font-semibold text-white">Neon — database</h3>
-            <p>Managed PostgreSQL (United States) storing account, organization, target, and finding records.</p>
+            <p>Managed PostgreSQL (Singapore) storing account, organization, target, and finding records.</p>
           </section>
           <section>
             <h3 className="mb-1 font-semibold text-white">Supabase — object storage</h3>
@@ -37,7 +37,7 @@ export default function Page() {
             <p>This list describes the hosted demo deployment. Anyone self-hosting ZeroSweep chooses their own providers, and this page places no obligations on them.</p>
           </section>
           <p className="border-t border-slate-700 pt-4 text-xs text-slate-400">
-            Last updated 10 October 2026 · Operator contact: forapikeyonly2008@gmail.com · These documents describe this hosted deployment and are not legal advice.
+            Last updated 14 December 2026 · Operator contact: forapikeyonly2008@gmail.com · These documents describe this hosted deployment and are not legal advice.
           </p>
         </div>
       </Card>

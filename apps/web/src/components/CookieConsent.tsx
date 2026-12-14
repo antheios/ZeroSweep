@@ -4,37 +4,54 @@ import { useEffect, useState } from "react";
 
 /**
  * Cookie consent banner. ZeroSweep sets essential cookies only — the
- * HttpOnly session cookie that keeps a user signed in, and two small
+ * HttpOnly session cookie that keeps a user signed in, two small
  * sign-in state markers (zs_v / zs_a) the middleware uses to render the
- * right page first. There are no tracking, advertising or analytics
- * cookies, so the banner says exactly that and records the visitor's
- * choice; declining changes nothing functionally because every cookie
- * here is required for sign-in to work, and the text says so plainly.
+ * right page first, and the consent cookie itself. There are no
+ * tracking, advertising or analytics cookies, so the banner says
+ * exactly that and records the visitor's choice in a real cookie
+ * (zs_consent, one year, SameSite=Lax, Secure on https) mirrored to
+ * localStorage; declining changes nothing functionally because every
+ * cookie here is required for sign-in to work, and the text says so
+ * plainly.
  */
 const STORAGE_KEY = "zs_cookie_consent";
+const CONSENT_COOKIE = "zs_consent";
+const CONSENT_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
+
+function readConsentCookie(): string | null {
+  for (const part of document.cookie.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq < 0) continue;
+    if (part.slice(0, eq).trim() === CONSENT_COOKIE) return part.slice(eq + 1).trim();
+  }
+  return null;
+}
 
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
   const [details, setDetails] = useState(false);
 
   useEffect(() => {
+    let decided = false;
     try {
-      if (!window.localStorage.getItem(STORAGE_KEY)) {
-        const t = window.setTimeout(() => setVisible(true), 600);
-        return () => window.clearTimeout(t);
-      }
+      decided = Boolean(readConsentCookie() || window.localStorage.getItem(STORAGE_KEY));
     } catch {
-      // Storage unavailable (private mode): show the banner; the choice
-      // simply will not persist.
-      setVisible(true);
+      decided = false;
+    }
+    if (!decided) {
+      const t = window.setTimeout(() => setVisible(true), 600);
+      return () => window.clearTimeout(t);
     }
   }, []);
 
   function choose(choice: "accepted" | "declined") {
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie =
+      `${CONSENT_COOKIE}=${choice}; Path=/; SameSite=Lax${secure}; Max-Age=${CONSENT_MAX_AGE_SECONDS}`;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ choice, at: new Date().toISOString() }));
     } catch {
-      // Nothing to persist to; still honour the choice for this visit.
+      // The cookie above is the record; localStorage is only a mirror.
     }
     setVisible(false);
   }
@@ -68,7 +85,7 @@ export function CookieConsent() {
             Essential only
           </p>
           <p className="mt-2 text-[13.5px] leading-relaxed text-[#5d5f60]">
-              One cookie keeps you signed in, two remember your sign-in state.
+              One cookie keeps you signed in, two remember your sign-in state, one remembers this choice.
               No tracking, no ads. Needed for the site to work, so they stay either way.{" "}
               <button
                 type="button"
@@ -89,12 +106,21 @@ export function CookieConsent() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#e8eaec] px-3.5 py-2.5">
                   <span className="rounded-md bg-[#ebedee] px-1.5 py-0.5 font-mono text-[12px] text-[#131416]">zs_v, zs_a</span>
                   <span className="text-[#5d5f60]">Remember sign-in state so pages load directly</span>
-                  <span className="ml-auto shrink-0 rounded-full bg-[#ebedee] px-2.5 py-1 text-[11px] font-semibold text-[#1b6c80]">This visit</span>
+                  <span className="ml-auto shrink-0 rounded-full bg-[#ebedee] px-2.5 py-1 text-[11px] font-semibold text-[#1b6c80]">1 minute</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#e8eaec] px-3.5 py-2.5">
+                  <span className="rounded-md bg-[#ebedee] px-1.5 py-0.5 font-mono text-[12px] text-[#131416]">zs_consent</span>
+                  <span className="text-[#5d5f60]">Remembers your cookie choice</span>
+                  <span className="ml-auto shrink-0 rounded-full bg-[#ebedee] px-2.5 py-1 text-[11px] font-semibold text-[#1b6c80]">1 year</span>
                 </div>
                 <p className="border-t border-[#e8eaec] px-3.5 py-2.5 leading-relaxed text-[#5d5f60]">
                   Nothing is shared with advertisers or analytics companies.
                   You can clear cookies anytime in your browser settings;
-                  clearing them signs you out.
+                  clearing them signs you out. Full detail in our{" "}
+                  <a href="/legal/privacy" className="font-medium text-[#131416] underline underline-offset-2">
+                    Privacy Policy
+                  </a>
+                  .
                 </p>
               </div>
             )}

@@ -67,7 +67,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
       ? nextWithAuth(req, "anon")
       : NextResponse.redirect(new URL("/login", req.url));
     res.cookies.delete(VALIDATED_MARKER);
-    res.cookies.set(ANON_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax" });
+    res.cookies.set(ANON_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     return res;
   }
 
@@ -101,7 +101,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
       ? nextWithAuth(req, "anon")
       : NextResponse.redirect(new URL("/login", req.url));
     res.cookies.delete(VALIDATED_MARKER);
-    res.cookies.set(ANON_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax" });
+    res.cookies.set(ANON_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     return res;
   }
   if (!apiRes.ok) {
@@ -114,7 +114,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
       ? NextResponse.redirect(new URL("/", req.url))
       : nextWithAuth(req, "valid");
   res.cookies.delete(ANON_MARKER);
-  res.cookies.set(VALIDATED_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax" });
+  res.cookies.set(VALIDATED_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   return res;
 }
 

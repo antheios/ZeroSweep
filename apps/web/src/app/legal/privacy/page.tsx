@@ -37,6 +37,14 @@ export default function Page() {
             <p>This deployment runs no advertising trackers, no third-party analytics, and no session-replay tools. Your sign-in token is kept only in page memory while you use the console — it is never written to local storage — and your session is maintained with a secure, HttpOnly cookie that the server can revoke at any time.</p>
           </section>
           <section>
+            <h3 className="mb-1 font-semibold text-white">Cookies</h3>
+            <p>ZeroSweep sets essential cookies only. <span className="font-mono">zerosweep_session</span> keeps you signed in (7 days, HttpOnly, Secure). <span className="font-mono">zs_v</span> and <span className="font-mono">zs_a</span> remember your sign-in state for 1 minute so pages load directly. <span className="font-mono">zs_consent</span> remembers your cookie choice for 1 year. There are no tracking, advertising, or analytics cookies, so these essential cookies stay whichever option you pick in the cookie banner — the banner records your choice and explains each cookie. You can clear cookies anytime in your browser settings; clearing them signs you out.</p>
+          </section>
+          <section>
+            <h3 className="mb-1 font-semibold text-white">Free scan</h3>
+            <p>The public free scan needs no account. It processes the domain you submit and your IP address (for rate limiting and abuse prevention) and shows results on the page. Free-scan results are not tied to any account.</p>
+          </section>
+          <section>
             <h3 className="mb-1 font-semibold text-white">Storage and security</h3>
             <p>Data is stored with the providers listed under Subprocessors, over encrypted connections. Report artifacts live in private object storage that is not publicly readable. Access inside the platform is controlled by accounts, roles, and tenant isolation between organizations.</p>
           </section>
@@ -49,7 +57,7 @@ export default function Page() {
             <p>ZeroSweep is a professional security tool and is not directed at children under 18.</p>
           </section>
           <p className="border-t border-slate-700 pt-4 text-xs text-slate-400">
-            Last updated 10 October 2026 · Operator contact: forapikeyonly2008@gmail.com · These documents describe this hosted deployment and are not legal advice.
+            Last updated 14 December 2026 · Operator contact: forapikeyonly2008@gmail.com · These documents describe this hosted deployment and are not legal advice.
           </p>
         </div>
       </Card>
