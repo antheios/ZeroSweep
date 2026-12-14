@@ -346,17 +346,17 @@ export function Shell({ children }: { children: ReactNode }) {
     // signed-in console, and a signed-out reader has no session behind
     // it). A slim header with a path back to sign-in is all they need.
     return (
-      <div className="min-h-screen bg-slate-950">
-        <header className="border-b border-white/[0.06] bg-[#0F0F0F] px-5 py-3">
-          <div className="mx-auto flex max-w-5xl items-center gap-3">
+      <div className="min-h-screen bg-[#eef3f6]">
+        <header className="border-b border-[#e8eaec] bg-white px-5 pt-4">
+          <div className="mx-auto flex max-w-3xl items-center gap-3 pb-4">
             <img src="/zerosweep-logo.png" alt="ZeroSweep logo" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg object-cover" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-semibold leading-tight text-white">ZeroSweep</span>
-              <span className="block text-[11px] leading-tight text-[#8A8A8A]">Legal documents</span>
+              <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#131416]">ZeroSweep</span>
+              <span className="block text-[11px] leading-tight text-[#5d5f60]">Legal documents</span>
             </span>
-            <Link href="/login" className="shrink-0 rounded-lg bg-[#262626] px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#333333]">Sign in</Link>
+            <Link href="/login" className="shrink-0 bg-[#131416] px-3 py-2 text-[13px] font-medium text-white transition-opacity hover:opacity-85">Sign in</Link>
           </div>
-          <nav aria-label="Legal documents" className="mx-auto mt-3 flex max-w-5xl flex-wrap gap-1.5">
+          <nav aria-label="Legal documents" className="mx-auto flex max-w-3xl gap-5 overflow-x-auto border-t border-[#e8eaec] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
               { href: "/legal/terms", label: "Terms of Service" },
               { href: "/legal/privacy", label: "Privacy Policy" },
@@ -365,13 +365,13 @@ export function Shell({ children }: { children: ReactNode }) {
               { href: "/legal/subprocessors", label: "Subprocessors" },
             ].map((d) => (
               <Link key={d.href} href={d.href}
-                className={`rounded-lg px-2.5 py-1.5 text-[12.5px] transition-colors ${pathname === d.href ? "bg-[#333333] font-medium text-white" : "text-[#A6A6A6] hover:bg-[#262626] hover:text-white"}`}>
+                className={`shrink-0 border-b-2 py-3 text-[13px] transition-colors ${pathname === d.href ? "border-[#1b6c80] font-medium text-[#131416]" : "border-transparent text-[#5d5f60] hover:text-[#131416]"}`}>
                 {d.label}
               </Link>
             ))}
           </nav>
         </header>
-        <main className="mx-auto max-w-5xl p-5 md:p-8">{children}</main>
+        <main className="mx-auto max-w-3xl px-5 py-8 md:py-12">{children}</main>
       </div>
     );
   }

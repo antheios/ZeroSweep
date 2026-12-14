@@ -56,6 +56,7 @@ body {
   .border-\[\#f0c6c6\] { border-color: #4a2328 !important; }
   .border-\[\#cfe3d4\] { border-color: #23402e !important; }
   .divide-\[\#f0f1f2\] > :not([hidden]) ~ :not([hidden]) { border-color: #1f1f20 !important; }
+  .divide-\[\#e8eaec\] > :not([hidden]) ~ :not([hidden]) { border-color: #262626 !important; }
   .hover\:bg-\[\#ebedee\]:hover { background-color: #232324 !important; }
   .hover\:bg-\[\#f4f6f8\]:hover { background-color: #1a1a1b !important; }
   .hover\:text-\[\#131416\]:hover { color: #ffffff !important; }
