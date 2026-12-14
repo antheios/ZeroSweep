@@ -16,9 +16,9 @@ import type { Request, Response } from "express";
 export const SESSION_COOKIE = "zerosweep_session";
 
 /** Transport lifetime only — the server enforces the real (org-policy)
- *  session windows on every validation; 12h mirrors the default absolute
- *  session lifetime (§42). */
-const SESSION_COOKIE_MAX_AGE_SECONDS = 12 * 60 * 60;
+ *  session windows on every validation; 7 days mirrors the default
+ *  absolute session lifetime (stay-logged-in, owner order 2026-12-14). */
+const SESSION_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 export function readSessionCookie(req: Request): string | null {
   const header = req.headers?.cookie;

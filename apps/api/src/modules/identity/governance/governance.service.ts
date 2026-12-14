@@ -8,6 +8,7 @@ import { CURRENT_TERMS_VERSION } from "@zerosweep/validation";
 import { PRISMA, type PrismaClientLike } from "../../../prisma/prisma.module";
 import { AuditService } from "../../audit/audit.service";
 import type { RequestUser } from "../../../common/decorators/auth.decorators";
+import { DEFAULT_SESSION_ABSOLUTE_MINUTES, DEFAULT_SESSION_IDLE_MINUTES } from "../../../common/session-liveness";
 
 /**
  * Identity governance (§60–65, §88, §94–100, §116): organization security
@@ -152,7 +153,9 @@ export class GovernanceService {
     const policy = await this.prisma.organizationSecurityPolicy.findUnique({ where: { organizationId: user.organizationId } });
     return policy ?? {
       organizationId: user.organizationId, mfaRequirement: "OPTIONAL", ssoRequirement: "OPTIONAL",
-      passwordLoginAllowed: true, sessionIdleMinutes: 30, sessionAbsoluteMinutes: 720,
+      passwordLoginAllowed: true,
+      sessionIdleMinutes: DEFAULT_SESSION_IDLE_MINUTES,
+      sessionAbsoluteMinutes: DEFAULT_SESSION_ABSOLUTE_MINUTES,
       patAllowed: true, scimEnabled: false, jitEnabled: false, stepUpActions: [],
     };
   }

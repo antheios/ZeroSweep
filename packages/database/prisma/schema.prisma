@@ -7214,8 +7214,8 @@ model OrganizationSecurityPolicy {
   mfaRequirement         MfaRequirement @default(OPTIONAL)
   ssoRequirement         String         @default("OPTIONAL") // OPTIONAL | SSO_REQUIRED
   passwordLoginAllowed   Boolean        @default(true)
-  sessionIdleMinutes     Int            @default(30)
-  sessionAbsoluteMinutes Int            @default(720)
+  sessionIdleMinutes     Int            @default(1440)
+  sessionAbsoluteMinutes Int            @default(10080)
   apiKeyMaxLifetimeDays  Int?
   patAllowed             Boolean        @default(true)
   scimEnabled            Boolean        @default(false)

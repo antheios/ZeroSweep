@@ -16,14 +16,24 @@ import type { PrismaClientLike } from "../prisma/prisma.module";
  * identity module (which owns SessionsService) without a cycle, and both
  * sides share the security-sdk primitives that define the rules.
  */
+/**
+ * Stay-logged-in defaults (owner order 2026-12-14): a login lasts up to
+ * 7 days, with a 24-hour idle window, so returning to the site does not
+ * mean signing in again every time. Both sit at the platform clamp
+ * maximums; an organization policy row can still tighten them, and
+ * revocation (suspend/block/logout) kills a session instantly either way.
+ */
+export const DEFAULT_SESSION_IDLE_MINUTES = 24 * 60;
+export const DEFAULT_SESSION_ABSOLUTE_MINUTES = 7 * 24 * 60;
+
 export async function sessionPolicyFor(
   prisma: PrismaClientLike,
   organizationId: string,
 ): Promise<{ idleMinutes: number; absoluteMinutes: number }> {
   const policy = await prisma.organizationSecurityPolicy.findUnique({ where: { organizationId } });
   return clampSessionPolicy(
-    (policy?.sessionIdleMinutes as number) ?? 30,
-    (policy?.sessionAbsoluteMinutes as number) ?? 720,
+    (policy?.sessionIdleMinutes as number) ?? DEFAULT_SESSION_IDLE_MINUTES,
+    (policy?.sessionAbsoluteMinutes as number) ?? DEFAULT_SESSION_ABSOLUTE_MINUTES,
   );
 }
 
@@ -87,8 +97,8 @@ export async function loadRequestUser(
     throw new UnauthorizedException("Session is not active");
   }
   const policy = clampSessionPolicy(
-    (policyRow?.sessionIdleMinutes as number) ?? 30,
-    (policyRow?.sessionAbsoluteMinutes as number) ?? 720,
+    (policyRow?.sessionIdleMinutes as number) ?? DEFAULT_SESSION_IDLE_MINUTES,
+    (policyRow?.sessionAbsoluteMinutes as number) ?? DEFAULT_SESSION_ABSOLUTE_MINUTES,
   );
   const expired = sessionExpiryReason(session as never, policy, nowMs);
   if (expired) throw new UnauthorizedException(`Session ${expired.toLowerCase().replace("_", " ")}`);

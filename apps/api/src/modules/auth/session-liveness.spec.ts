@@ -268,14 +268,16 @@ describe("A7 session-linked JWTs (guard + refresh + logout)", () => {
   it("rejects the JWT once the session is idle-expired", async () => {
     const { accessToken, sessionId } = await login();
     const row = fake.userSession.rows.find((r) => r.id === sessionId) as Row;
-    row.lastSeenAt = new Date(Date.now() - 31 * 60_000);
+    // Stay-logged-in default idle window is 24 hours.
+    row.lastSeenAt = new Date(Date.now() - (24 * 60 + 1) * 60_000);
     expect((await probe(accessToken)).status).toBe(401);
   });
 
   it("rejects the JWT once the session passes its absolute lifetime", async () => {
     const { accessToken, sessionId } = await login();
     const row = fake.userSession.rows.find((r) => r.id === sessionId) as Row;
-    row.createdAt = new Date(Date.now() - 721 * 60_000);
+    // Stay-logged-in default absolute lifetime is 7 days.
+    row.createdAt = new Date(Date.now() - (7 * 24 * 60 + 1) * 60_000);
     row.lastSeenAt = new Date();
     expect((await probe(accessToken)).status).toBe(401);
   });

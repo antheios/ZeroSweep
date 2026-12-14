@@ -4,6 +4,7 @@ import {
 } from "@zerosweep/security-sdk";
 import { PRISMA, type PrismaClientLike } from "../../../prisma/prisma.module";
 import { AuditService } from "../../audit/audit.service";
+import { DEFAULT_SESSION_ABSOLUTE_MINUTES, DEFAULT_SESSION_IDLE_MINUTES } from "../../../common/session-liveness";
 
 export interface SessionContext {
   id: string;
@@ -137,6 +138,9 @@ export class SessionsService {
 
   private async policyFor(organizationId: string): Promise<{ idle: number; absolute: number }> {
     const policy = await this.prisma.organizationSecurityPolicy.findUnique({ where: { organizationId } });
-    return { idle: (policy?.sessionIdleMinutes as number) ?? 30, absolute: (policy?.sessionAbsoluteMinutes as number) ?? 720 };
+    return {
+      idle: (policy?.sessionIdleMinutes as number) ?? DEFAULT_SESSION_IDLE_MINUTES,
+      absolute: (policy?.sessionAbsoluteMinutes as number) ?? DEFAULT_SESSION_ABSOLUTE_MINUTES,
+    };
   }
 }
