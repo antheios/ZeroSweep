@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { formatCount } from "./format";
 import { TriangleIcon } from "./icons";
@@ -284,7 +284,6 @@ export function AreaChart({
   values: number[]; days: string[]; label: string; unit?: "day" | "month"; format?: (n: number) => string;
   labelOf?: (key: string) => string; tickOf?: (key: string) => string; height?: number; fill?: boolean;
 }) {
-  const uid = useId().replace(/:/g, "");
   const count = values.length;
   const last = count - 1;
   const { plot, picked, overlay } = usePicker(count, (share) => Math.round(share * last));
@@ -318,13 +317,7 @@ export function AreaChart({
           {count > 1 ? <span className="zs-area-grid absolute inset-0" style={{ clipPath: underCurve(xs, ys) }} /> : null}
           {count > 0 ? (
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" focusable="false">
-              <defs>
-                <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" style={{ stopColor: "rgb(var(--zs-violet))", stopOpacity: "var(--zs-area)" }} />
-                  <stop offset="1" style={{ stopColor: "rgb(var(--zs-violet))", stopOpacity: 0 }} />
-                </linearGradient>
-              </defs>
-              {count > 1 ? <path d={`${line} L${xs[last]} 100 L${xs[0]} 100 Z`} fill={`url(#${uid}-fill)`} stroke="none" /> : null}
+              {count > 1 ? <path d={`${line} L${xs[last]} 100 L${xs[0]} 100 Z`} className="zs-area-fill" /> : null}
               <path d={line} fill="none" className="zs-area-line" vectorEffect="non-scaling-stroke" />
             </svg>
           ) : null}

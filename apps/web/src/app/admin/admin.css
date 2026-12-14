@@ -47,7 +47,7 @@
   --zs-sev-high: 230 124 68;
   /* violet: a second colour for one or two marks a screen (the Revenue insight card, one donut part); never a surface */
   --zs-violet: 150 122 255;
-  /* the lit bar and the selected mark: the accent's softer, lighter pair, top and bottom of a very gentle fade */
+  /* the lit bar and the selected mark: the accent's softer, lighter pair (the bar is one flat colour, the first of the two) */
   --zs-lit-a: 112 165 248;
   --zs-lit-b: 99 156 246;
   /* the text on the lit bar and its badge: dark on the soft blue (white would be 2.5:1) */
@@ -57,7 +57,7 @@
   --zs-r-tile: 14px;
   /* the hatch inside the activity bars (and nowhere else): set it to "none" to turn it off */
   --zs-hatch: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.055) 0 1px, transparent 1px 6px);
-  /* how strong the fill under a chart line starts (it fades to nothing at the axis) */
+  /* how strong the tint under a chart line is (the line chart halves it, flat all the way down) */
   --zs-area: 0.42;
   --zs-chart-line: 244 244 250;
   /* glass: a card is its colour at this opacity over a blurred copy of what is behind it, with a lit edge along the top.
@@ -259,9 +259,9 @@
 }
 .zs-admin .zs-bar-cap { background: rgb(var(--zs-text) / 0.72); }
 .zs-admin .zs-bar[data-on] {
-  border-color: rgb(var(--zs-lit-b));
-  background-color: rgb(var(--zs-lit-b));
-  background-image: linear-gradient(180deg, rgb(var(--zs-lit-a)), rgb(var(--zs-lit-b)));
+  border-color: rgb(var(--zs-lit-a));
+  background-color: rgb(var(--zs-lit-a));
+  background-image: none;
 }
 .zs-admin .zs-bar[data-on] .zs-bar-cap { background: rgb(var(--zs-lit-text) / 0.85); }
 .zs-admin .zs-bar[data-on] b { color: rgb(var(--zs-lit-text)); }
@@ -272,25 +272,28 @@
   box-shadow: 0 0 0 2px rgb(var(--zs-panel));
 }
 
-/* The Revenue line chart: a lit line with a soft glow, and the picked entry as a tall translucent pill that ends in a ring. */
+/* The Revenue line chart, all one flat colour (no glow, no fade): a plain line, one even tint under it, and the picked entry as
+   a tall pill of one tint that ends in a ring. */
 .zs-admin .zs-area-line {
   stroke: rgb(var(--zs-chart-line));
   stroke-width: 2.5px;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 7px rgb(var(--zs-violet) / 0.75));
 }
-/* The small squares under the line, drawn only below it (the chart clips this layer to the shape under the curve) and fading out towards the axis. */
+.zs-admin .zs-area-fill {
+  fill: rgb(var(--zs-violet) / calc(var(--zs-area) * 0.5));
+  stroke: none;
+}
+/* The small squares under the line, drawn only below it (the chart clips this layer to the shape under the curve), the same
+   strength all the way down. */
 .zs-admin .zs-area-grid {
   background-image:
-    linear-gradient(rgb(var(--zs-violet) / 0.2) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--zs-violet) / 0.2) 1px, transparent 1px);
+    linear-gradient(rgb(var(--zs-violet) / 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--zs-violet) / 0.1) 1px, transparent 1px);
   background-size: 14px 14px;
-  -webkit-mask-image: linear-gradient(180deg, #000, transparent 90%);
-  mask-image: linear-gradient(180deg, #000, transparent 90%);
 }
 .zs-admin .zs-area-pill {
-  background: linear-gradient(180deg, rgb(var(--zs-violet) / 0.4), rgb(var(--zs-violet) / 0.05));
+  background: rgb(var(--zs-violet) / 0.22);
   border: 1px solid rgb(var(--zs-violet) / 0.35);
 }
 .zs-admin .zs-area-dot {
