@@ -1058,6 +1058,13 @@ enum AuditAction {
   SUPPORT_ACCESS_APPROVED
   ORGANIZATION_LEGAL_HOLD_PLACED
   ORGANIZATION_LEGAL_HOLD_RELEASED
+  // Platform-admin user management (Users screen): every state change a
+  // platform admin makes to a user account is findable on its own.
+  USER_SUSPENDED
+  USER_BLOCKED
+  USER_REACTIVATED
+  USER_UPDATED
+  USER_DELETED
 }
 
 enum NotificationType {

@@ -103,3 +103,11 @@ export const deletionRequestSchema = z.object({
 });
 
 export const legalHoldSchema = z.object({ hold: z.boolean() });
+
+/** Platform-admin user edit (Users screen). Every field optional; at
+ *  least one must be present (the service refuses an empty edit). */
+export const updatePlatformUserSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  email: z.string().trim().email().max(254).optional(),
+  isPlatformAdmin: z.boolean().optional(),
+});

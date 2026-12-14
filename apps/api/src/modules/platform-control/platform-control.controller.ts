@@ -12,9 +12,11 @@ import { BillingService } from "../product/billing/billing.service";
 import { ProductAnalyticsService } from "../product/analytics/analytics.service";
 import { ProductConfigService } from "../product/product-config.service";
 import { PlatformControlDataService } from "./platform-control.service";
+import { PlatformUsersService } from "./platform-users.service";
 import {
   createPlanSchema, createSubscriptionSchema, legalHoldSchema, manualInvoiceSchema,
   planStatusSchema, quotaOverrideSchema, supportAccessCreateSchema, updatePlanSchema,
+  updatePlatformUserSchema,
 } from "../product/dto/product.dto";
 
 /**
@@ -38,6 +40,7 @@ export class PlatformControlController {
     private readonly billing: BillingService,
     private readonly analytics: ProductAnalyticsService,
     private readonly config: ProductConfigService,
+    private readonly platformUsers: PlatformUsersService,
   ) {}
 
   @Get("organizations")
@@ -69,6 +72,53 @@ export class PlatformControlController {
     await this.permissions.requirePlatformPermission(user, "MANAGE_PLATFORM_ORGANIZATIONS");
     const data = parseOrThrow(legalHoldSchema, body);
     return this.lifecycle.setLegalHold(user.id, id, data.hold);
+  }
+
+  @Get("users")
+  async users(
+    @CurrentUser() user: RequestUser,
+    @Query("search") search?: string,
+    @Query("status") status?: string,
+  ) {
+    await this.permissions.requirePlatformPermission(user, "VIEW_PLATFORM_USERS");
+    return this.platformUsers.listUsers({ search, status });
+  }
+
+  @Get("users/:id")
+  async userDetail(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+    await this.permissions.requirePlatformPermission(user, "VIEW_PLATFORM_USERS");
+    return this.platformUsers.getUser(id);
+  }
+
+  @Post("users/:id/suspend")
+  async suspendUser(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+    await this.permissions.requirePlatformPermission(user, "MANAGE_PLATFORM_USERS");
+    return this.platformUsers.suspend(user.id, id);
+  }
+
+  @Post("users/:id/block")
+  async blockUser(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+    await this.permissions.requirePlatformPermission(user, "MANAGE_PLATFORM_USERS");
+    return this.platformUsers.block(user.id, id);
+  }
+
+  @Post("users/:id/reactivate")
+  async reactivateUser(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+    await this.permissions.requirePlatformPermission(user, "MANAGE_PLATFORM_USERS");
+    return this.platformUsers.reactivate(user.id, id);
+  }
+
+  @Post("users/:id/update")
+  async updateUser(@CurrentUser() user: RequestUser, @Param("id") id: string, @Body() body: unknown) {
+    await this.permissions.requirePlatformPermission(user, "MANAGE_PLATFORM_USERS");
+    const data = parseOrThrow(updatePlatformUserSchema, body);
+    return this.platformUsers.update(user.id, id, data);
+  }
+
+  @Post("users/:id/delete")
+  async deleteUser(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+    await this.permissions.requirePlatformPermission(user, "MANAGE_PLATFORM_USERS");
+    return this.platformUsers.deleteUser(user.id, id);
   }
 
   @Get("subscriptions")

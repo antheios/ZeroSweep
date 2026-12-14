@@ -136,6 +136,18 @@ export interface OrgDetail extends OrgRow {
   trial: { status: string; expiresAt: string } | null;
   onboarding: { status: string; currentStep: string } | null;
 }
+export interface UserOrgRef {
+  id: string; name: string | null; role: string; status: string;
+}
+export interface UserRow {
+  id: string; name: string; email: string; status: string; isActive: boolean;
+  isPlatformAdmin: boolean; emailVerified: boolean;
+  createdAt: string; lastLoginAt: string | null; deletedAt: string | null;
+  organizations: UserOrgRef[];
+}
+export interface UserDetail extends UserRow {
+  termsAcceptedAt: string | null; termsVersion: string | null; activeSessions: number;
+}
 export interface PlanEntitlementRow {
   featureKey: string; enabled: boolean; limit: number | null; configuration?: Record<string, unknown> | null;
 }

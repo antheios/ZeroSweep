@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type FocusEvent a
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import {
-  ArrowLeftIcon, BuildingIcon, CloseIcon, CoinIcon, DatabaseIcon, GridIcon, LayersIcon, LogoutIcon, MenuIcon, PulseIcon, SearchIcon, ShieldCheckIcon, TicketIcon,
+  ArrowLeftIcon, BuildingIcon, CloseIcon, CoinIcon, DatabaseIcon, GridIcon, LayersIcon, LogoutIcon, MenuIcon, PulseIcon, SearchIcon, ShieldCheckIcon, TicketIcon, UsersIcon,
   type IconProps,
 } from "./icons";
 import { useAdminData, type LoadState } from "./use-admin-data";
@@ -16,13 +16,13 @@ import { useAdminData, type LoadState } from "./use-admin-data";
  * pointed at or focused; on a touch screen, where nothing is pointed at, the names sit under the icons), below that a top bar with a menu. Nothing in the frame is pinned: the rail and the bar scroll away with the page. It
  * replaces the console's chrome on /admin (components/Shell.tsx steps aside there), so the plane has one menu, not two.
  *
- * Eight screens in three groups (Operations, Revenue, Support); Organizations and Plans & licenses sit under Revenue.
+ * Nine screens in three groups (Operations, Revenue, Support); Organizations and Plans & licenses sit under Revenue.
  * Queues and Workers share one screen (two tabs); the old /admin/platform/workers URL keeps working and opens on the Workers tab, so it lights the same menu item.
  *
  * The menu is a plain list of links (a disclosure, not a dialog): it opens under the top bar in place of the page, closes on Escape (focus
  * returns to the button), on choosing a screen and when the window grows past the breakpoint.
  *
- * "Jump to a screen" is a search over those eight screens (their names, their group and the words their cards use), in
+ * "Jump to a screen" is a search over those nine screens (their names, their group and the words their cards use), in
  * the top row of a wide screen and at the top of the phone menu. It finds nothing but screens: no data is searched.
  */
 /** `words` are the other names a screen answers to in the search, taken from what its cards and tabs say. */
@@ -33,6 +33,7 @@ const GROUPS: Array<{ label: string; screens: Screen[] }> = [
     label: "Operations",
     screens: [
       { href: "/admin", label: "Overview", words: "dashboard home scans findings severity activity users", icon: GridIcon, match: (p) => p === "/admin" },
+      { href: "/admin/users", label: "Users", words: "users accounts people suspend block reactivate delete edit platform admin members", icon: UsersIcon, match: (p) => p.startsWith("/admin/users") },
       { href: "/admin/platform", label: "Platform ops", words: "platform status release deployment production configuration operator actions maintenance slo health storage", icon: PulseIcon, match: (p) => p === "/admin/platform" },
       { href: "/admin/platform/queues", label: "Queues & workers", words: "queues workers jobs failed retry backlog heartbeat", icon: LayersIcon, match: (p) => p.startsWith("/admin/platform/queues") || p.startsWith("/admin/platform/workers") },
       { href: "/admin/platform/backups", label: "Backups", words: "backup restore recovery database dump", icon: DatabaseIcon, match: (p) => p.startsWith("/admin/platform/backups") },

@@ -3,6 +3,7 @@ import { AuditModule } from "../audit/audit.module";
 import { ProductModule } from "../product/product.module";
 import { PlatformControlController } from "./platform-control.controller";
 import { PlatformControlDataService } from "./platform-control.service";
+import { PlatformUsersService } from "./platform-users.service";
 
 /**
  * Prompt 40 platform control plane (§95): platform-level administration
@@ -13,7 +14,7 @@ import { PlatformControlDataService } from "./platform-control.service";
 @Module({
   imports: [AuditModule, ProductModule],
   controllers: [PlatformControlController],
-  providers: [PlatformControlDataService],
+  providers: [PlatformControlDataService, PlatformUsersService],
   exports: [PlatformControlDataService],
 })
 export class PlatformControlModule {}

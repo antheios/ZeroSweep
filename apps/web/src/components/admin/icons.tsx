@@ -22,6 +22,7 @@ export const LayersIcon = icon(<><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8 12 3.5Z"
 export const DatabaseIcon = icon(<><ellipse cx="12" cy="6" rx="7.5" ry="2.8" /><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6" /><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8" /></>);
 export const BuildingIcon = icon(<><path d="M4.5 20.5V5.5A1.5 1.5 0 0 1 6 4h7a1.5 1.5 0 0 1 1.5 1.5v15" /><path d="M14.5 9.5h3a2 2 0 0 1 2 2v9" /><path d="M3 20.5h18M8 8.5h3M8 12h3M8 15.5h3" /></>);
 export const TicketIcon = icon(<><path d="M3.5 9V6.5A1.5 1.5 0 0 1 5 5h14a1.5 1.5 0 0 1 1.5 1.5V9a2.5 2.5 0 0 0 0 5v3.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5V14a2.5 2.5 0 0 0 0-5Z" /><path d="M14 5.5v13" strokeDasharray="2 2.5" /></>);
+export const UsersIcon = icon(<><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" /><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.8 15.2c1.6.7 2.5 2.1 2.9 4.3" /></>);
 export const ShieldCheckIcon = icon(<><path d="M12 3.5 5 6v5c0 4.6 3 7.7 7 9.5 4-1.8 7-4.9 7-9.5V6l-7-2.5Z" /><path d="m9.3 12 2 2 3.6-3.8" /></>);
 export const ArrowLeftIcon = icon(<path d="M19.5 12h-15M11 5.5 4.5 12l6.5 6.5" />);
 export const LogoutIcon = icon(<><path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7" /><path d="M10 12h11M18 8.5 21.5 12 18 15.5" /></>);
