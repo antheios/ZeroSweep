@@ -4,7 +4,7 @@ import { LIST_CAP, type CommercialData } from "./commercial-data";
 import { OrgCell } from "./commercial-bits";
 import { effectiveLicense, licenseLabel } from "./commercial-info";
 import { formatDate, formatDateUtc, formatRelative } from "./format";
-import { Button, Callout, Card, CardHead, Mono, Pill, Src, TableWrap, Td, Th } from "./primitives";
+import { Button, Callout, Card, CardHead, Mono, Pill, TableWrap, Td, Th } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { LicenseRow } from "./types";
 import { useAdminData } from "./use-admin-data";
@@ -39,7 +39,7 @@ export function LicensesPanel({ data }: { data: CommercialData }) {
           id="h-licenses"
           title="Installed licenses"
           sub="Read-only. Licenses are installed by tenants and cannot be edited or revoked from this plane."
-          right={<><Src>GET /platform/licenses</Src><Button variant="ghost" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button></>}
+          right={<Button variant="ghost" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
         />
         <Section state={list.state} bare inset onRetry={list.reload} loading={<Skeleton className="h-[220px]" />}>
           {({ items }) => items.length === 0 ? (
@@ -97,7 +97,7 @@ export function LicensesPanel({ data }: { data: CommercialData }) {
 
       <Card labelledBy="h-lic-how">
         <CardHead title="How licenses behave" id="h-lic-how" />
-        <ul className="mt-3 grid gap-4 text-[13px] sm:grid-cols-2">
+        <ul className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
           <li>
             <b className="block font-medium text-zs-text">Tenants install them</b>
             <span className="mt-1 block text-xs leading-relaxed text-zs-dim">A tenant with the MANAGE_LICENSE permission installs a signed (Ed25519) license. The platform checks the signature and dates and stores the result. This plane never creates or edits licenses.</span>

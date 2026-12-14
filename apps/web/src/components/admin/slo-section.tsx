@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { formatCount, formatRatio, formatTarget } from "./format";
-import { Button, Card, Pill, Src } from "./primitives";
+import { Button, Card, Pill } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import { sloLabel, sloTone } from "./tones";
 import type { SloItem } from "./types";
@@ -13,10 +13,9 @@ export function SloSection({ state, onRetry }: { state: LoadState<{ items: SloIt
     <section aria-labelledby="h-slo">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 id="h-slo" className="text-[15px] font-medium text-zs-text text-balance">Service level objectives</h2>
-          <p className="mt-1 text-xs text-zs-dim">Measured from persisted rows only. Where nothing was measured, the status says so and no figure is claimed.</p>
+          <h2 id="h-slo" className="text-base font-semibold text-zs-text text-balance">Service level objectives</h2>
+          <p className="mt-1 text-sm text-zs-muted">Measured from persisted rows only. Where nothing was measured, the status says so and no figure is claimed.</p>
         </div>
-        <Src>GET /platform/slos</Src>
       </div>
       <Section
         state={state}
@@ -51,13 +50,12 @@ function SloCard({ s }: { s: SloItem }) {
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h3 className="mb-2 text-[15px] font-medium leading-snug text-zs-text text-balance">{s.name}</h3>
-          <Src>{s.kind}</Src>
+          <h3 className="text-base font-semibold leading-snug text-zs-text text-balance">{s.name}</h3>
         </div>
         <Pill tone={sloTone(r.status)}>{sloLabel(r.status)}</Pill>
       </div>
       {measured ? (
-        <p className={cn("text-[32px] font-medium leading-none tabular-nums", r.status === "BREACHED" ? "text-zs-err-t" : "text-zs-text")}>{formatRatio(r.ratio)}</p>
+        <p className={cn("text-3xl font-semibold leading-none tracking-tight tabular-nums", r.status === "BREACHED" ? "text-zs-err-t" : "text-zs-text")}>{formatRatio(r.ratio)}</p>
       ) : (
         <p className="text-lg font-medium leading-snug text-zs-muted">No figure claimed</p>
       )}

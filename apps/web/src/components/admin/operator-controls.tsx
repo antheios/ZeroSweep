@@ -58,7 +58,6 @@ export function OperatorControls({ control, onChanged }: { control: ControlState
         id="h-controls"
         title="Operator controls"
         sub="Reads, health and this admin plane are never switched off. Every change is audited and needs a platform administrator."
-        right={<Src>POST /platform/control/maintenance · /kill-switch</Src>}
       />
       <Callout tone="warn" title="What these controls actually stop" className="mt-4">{ENFORCEMENT_NOTE}</Callout>
       {action.notice ? <Callout tone="ok" className="mt-3">{action.notice} Recorded in the audit log.</Callout> : null}
@@ -170,7 +169,7 @@ function ControlRow({
     <li className="border-b border-zs-line2 py-4 last:border-b-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-[260px]">
-          <p className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-zs-text">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zs-text">
             {title}<Src>{code}</Src><Pill tone={enforcement.tone}>{enforcement.text}</Pill>
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zs-dim">{effect}</p>

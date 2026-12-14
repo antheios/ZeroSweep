@@ -66,7 +66,7 @@ export function PlansPanel({ data }: { data: CommercialData }) {
             id="h-plans"
             title="Plans"
             sub="Select a plan to see its quotas and entitlements."
-            right={<><Src>GET /platform/plans</Src><Button onClick={() => { setCreating(true); setNotice(null); }}>New plan…</Button></>}
+            right={<Button onClick={() => { setCreating(true); setNotice(null); }}>New plan…</Button>}
           />
           <Section state={data.plans} bare inset onRetry={data.reload.plans} loading={<Skeleton className="h-[220px]" />}>
             {({ items }) => items.length === 0 ? (
@@ -125,7 +125,7 @@ export function PlansPanel({ data }: { data: CommercialData }) {
 
       <Card labelledBy="h-how-plans">
         <CardHead title="How plans work" id="h-how-plans" />
-        <ul className="mt-4 grid gap-4 text-[13px] min-[1100px]:grid-cols-3">
+        <ul className="mt-4 grid gap-4 text-sm min-[1100px]:grid-cols-3">
           <li>
             <b className="block font-medium text-zs-text">Versions are immutable</b>
             <span className="mt-1 block text-xs leading-relaxed text-zs-dim">Saving a change creates the next version. A subscription stays on the version it was created against, so existing customers are not moved.</span>
@@ -172,15 +172,14 @@ function PlanDetail({
           id="h-plan"
           title={plan.name}
           sub={<><Mono>{plan.code}</Mono> · id <Mono title={plan.id}>{shortId(plan.id)}…</Mono></>}
-          right={<Src>GET /platform/plans</Src>}
         />
         <div className="mt-4 flex flex-wrap gap-2">
           <Pill tone={planStatusTone(plan.status)}>{humanize(plan.status)}</Pill>
           <Pill>{modeLabel(plan.productMode)}</Pill>
           {v ? <Pill>v{v.version}</Pill> : null}
         </div>
-        {plan.description ? <p className="mt-3 text-[13px] leading-relaxed text-zs-muted">{plan.description}</p> : null}
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-[13px]">
+        {plan.description ? <p className="mt-3 text-sm leading-relaxed text-zs-muted">{plan.description}</p> : null}
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-sm">
           <Def label="Current version">{v ? <Mono>{`v${v.version}${v.createdAt ? ` · since ${formatDate(v.createdAt)}` : ""}`}</Mono> : "No version"}</Def>
           <Def label="Features switched on">
             {onCount !== null && ents ? <Mono>{`${onCount} of ${ents.length}`}</Mono> : <span className="text-zs-dim">Not returned by this API</span>}
@@ -234,7 +233,7 @@ function PlanDetail({
           ents.length === 0 ? (
             <div className="mt-3"><EmptyBlock title="No entitlements" action={<Button onClick={() => setPending("version")}>New version…</Button>}>This version switches no feature on.</EmptyBlock></div>
           ) : (
-            <ul aria-label={`Entitlements of ${plan.code}`} className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-4 gap-y-2 text-[13px]">
+            <ul aria-label={`Entitlements of ${plan.code}`} className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-4 gap-y-2 text-sm">
               {[...ents].sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.featureKey.localeCompare(b.featureKey)).map((e) => (
                 <li key={e.featureKey} className={cn("flex items-start gap-3", e.enabled ? "text-zs-text" : "text-zs-dim")}>
                   <Dot tone={e.enabled ? "ok" : "neutral"} className="mt-1.5" />
@@ -343,7 +342,7 @@ function NewPlanForm({
 
   return (
     <Card labelledBy="h-new-plan" highlight>
-      <CardHead id="h-new-plan" title="New plan" sub="Creates version 1 as a DRAFT with no entitlements and no quotas. Add them with “New version…”, then activate it." right={<Src>POST /platform/plans</Src>} />
+      <CardHead id="h-new-plan" title="New plan" sub="Creates version 1 as a DRAFT with no entitlements and no quotas. Add them with “New version…”, then activate it." />
       <form onSubmit={submit} className="mt-4 grid gap-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Plan code" error={touched ? codeError : null} hint={conventional || c === "" ? "Used in the API and as the signup default; it cannot be changed later. Convention: UPPER_SNAKE_CASE." : "Any 2 to 64 characters work; the convention is UPPER_SNAKE_CASE, like SAAS_STARTER."}>
@@ -487,7 +486,7 @@ function VersionEditor({
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save(); }} aria-label={`New version of ${plan.code}`} className="grid gap-4 rounded-lg border border-zs-ctl bg-zs-inset p-4">
       <div>
-        <p className="text-[13px] font-medium text-zs-text">New version of {plan.code}</p>
+        <p className="text-sm font-medium text-zs-text">New version of {plan.code}</p>
         <p className="mt-1 text-xs leading-relaxed text-zs-dim">
           Versions are immutable: this saves everything below as version {nextVersion}. Subscriptions keep the version they were created against.
         </p>
@@ -500,7 +499,7 @@ function VersionEditor({
         <legend className="mb-1 text-xs font-medium text-zs-muted">Entitlements <span className="font-normal text-zs-dim">— tick the features this version switches on</span></legend>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-x-4 gap-y-1">
           {features.map((f) => (
-            <label key={f.key} className="flex min-h-9 items-start gap-3 py-2 text-[13px] text-zs-text [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:py-3">
+            <label key={f.key} className="flex min-h-9 items-start gap-3 py-2 text-sm text-zs-text [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:py-3">
               <input
                 type="checkbox"
                 checked={on[f.key] ?? false}

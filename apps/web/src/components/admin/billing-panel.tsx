@@ -5,7 +5,7 @@ import { OrgSelect } from "./commercial-bits";
 import { LIST_CAP, type CommercialData } from "./commercial-data";
 import { billingLabel, billingTone } from "./commercial-info";
 import { formatCount } from "./format";
-import { Button, Callout, Card, CardHead, Field, Mono, Pill, Src, TextInput } from "./primitives";
+import { Button, Callout, Card, CardHead, Field, Mono, Pill, TextInput } from "./primitives";
 import { Section, Skeleton } from "./states";
 import type { BillingStatus } from "./types";
 import { postJson, useAction } from "./use-admin-data";
@@ -22,7 +22,7 @@ export function BillingPanel({ data }: { data: CommercialData }) {
   return (
     <div className="grid gap-4">
       <Card labelledBy="h-provider">
-        <CardHead id="h-provider" title="Billing provider" sub="Chosen by the deployment, not from this page." right={<Src>GET /platform/release</Src>} />
+        <CardHead id="h-provider" title="Billing provider" sub="Chosen by the deployment, not from this page." />
         <Section state={data.release} bare onRetry={data.reload.release} loading={<Skeleton className="mt-4 h-[110px]" />}>
           {({ billing: b }) => <ProviderBody billing={b} />}
         </Section>
@@ -39,13 +39,13 @@ export function BillingPanel({ data }: { data: CommercialData }) {
 function ProviderBody({ billing }: { billing: BillingStatus }) {
   return (
     <>
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-[13px]">
+      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-sm">
         <dt className="text-zs-dim">Status</dt>
         <dd className="text-right"><Pill tone={billingTone(billing.status)}>{billingLabel(billing.status)}</Pill></dd>
         <dt className="text-zs-dim">Provider</dt>
         <dd className="text-right text-zs-text">{billing.provider ? <Mono>{billing.provider}</Mono> : "None"}</dd>
       </dl>
-      {billing.reason ? <p className="mt-3 text-[13px] leading-relaxed text-zs-muted">{billing.reason}</p> : null}
+      {billing.reason ? <p className="mt-3 text-sm leading-relaxed text-zs-muted">{billing.reason}</p> : null}
       <p className="mt-3 text-xs leading-relaxed text-zs-dim">
         PRODUCT_BILLING_PROVIDER accepts <Mono>manual</Mono> or <Mono>test</Mono>; unset, billing is not configured. The test provider is refused in production.
         Billing webhooks are accepted only with a configured provider and a webhook secret, and each event is applied once.
@@ -105,7 +105,6 @@ function ManualInvoiceCard({ data, enabled, known }: { data: CommercialData; ena
         id="h-invoice"
         title="Record a manual invoice"
         sub="For deployments billed by invoice: keeps a reference to an invoice raised outside the platform."
-        right={<Src>POST /platform/billing/manual-invoices</Src>}
       />
       {known && !enabled ? (
         <div className="mt-4">
@@ -168,7 +167,7 @@ function MovesCard() {
   return (
     <Card labelledBy="h-moves">
       <CardHead id="h-moves" title="What moves a subscription" sub="Every path that changes a subscription’s status." />
-      <ul className="mt-3 grid gap-3 text-[13px]">
+      <ul className="mt-3 grid gap-3 text-sm">
         {moves.map(([title, text]) => (
           <li key={title}><b className="block font-medium text-zs-text">{title}</b><span className="block text-xs leading-relaxed text-zs-dim">{text}</span></li>
         ))}

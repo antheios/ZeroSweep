@@ -26,11 +26,28 @@ export interface RecentUser {
   id: string; name: string; email: string; organization: string | null; role: string | null;
   status: string; isPlatformAdmin: boolean; createdAt: string; lastLoginAt: string | null;
 }
+/** Money is in minor units (cents) and is never added across currencies. */
+export interface RevenueCurrency {
+  currency: string; paid30: number; paidPrev30: number; paidTotal: number; outstanding: number; invoices: number;
+  byModel: Array<{ model: string; paid30: number }>;
+}
+/** Users, organizations, subscriptions and revenue. Absent on an API that predates it, and null when it could not be read. */
+export interface DashboardBusiness {
+  users: { byStatus: Record<string, number>; active30d: number; verified: number; platformAdmins: number };
+  organizations: { byLifecycle: Record<string, number>; solo: number; teams: number; demo: number };
+  subscriptions: { byStatus: Record<string, number>; byModel: Array<{ model: string; active: number }> };
+  revenue: { currencies: RevenueCurrency[]; invoices: number; unpriced: number };
+}
 export interface DashboardData {
   generatedAt: string;
   counts: { organizations: number; users: number; workspaces: number; targets: number; scans: number; findings: number };
   windows: { users: WindowStat; scans: WindowStat; findings: WindowStat; organizations: WindowStat };
-  series14d: { days: string[]; scans: number[]; findings: number[] };
+  business?: DashboardBusiness | null;
+  series14d: {
+    days: string[]; scans: number[]; findings: number[];
+    // added later: an API that predates them leaves them out, and the chart then offers fewer series
+    users?: number[]; organizations?: number[]; workspaces?: number[]; targets?: number[];
+  };
   findingsBySeverity: Array<{ severity: string; count: number }>;
   scansByStatus: Record<string, number>;
   recentUsers: RecentUser[];
@@ -164,4 +181,31 @@ export interface SupportSession {
 export interface AuditRow {
   id: string; actorId: string | null; organizationId: string | null; action: string;
   resourceType: string; resourceId: string | null; metadata: Record<string, unknown> | null; createdAt: string;
+}
+
+/** GET /platform/revenue. Money is in minor units (cents) and is never added across currencies. */
+export interface RevenueInvoiceLine {
+  id: string; organizationId: string; organization: string; status: string; amountCents: number; provider: string;
+  createdAt: string; periodEnd: string | null; ageDays: number;
+}
+export interface RevenueCurrencyReport {
+  currency: string;
+  monthly: number[];
+  paid30: number; paidPrev30: number; paid12m: number; paidTotal: number; outstanding: number; invoices: number; paidInvoices12m: number;
+  byModel: Array<{ model: string; paid30: number; paid12m: number }>;
+  topOrganizations: Array<{ organizationId: string; name: string; paid12m: number; invoices: number; lastPaidAt: string }>;
+  outstandingList: RevenueInvoiceLine[];
+  recent: RevenueInvoiceLine[];
+}
+export interface RevenueReport {
+  generatedAt: string;
+  months: string[];
+  currencies: RevenueCurrencyReport[];
+  invoices: { total: number; unpriced: number; paid: number; outstanding: number; voided: number; truncated: boolean };
+  subscriptions: {
+    plans: Array<{ code: string; name: string; productMode: string; active: number; trialing: number; pastDue: number; ended: number }>;
+    next14: { trialsEnding: number; renewals: number; endings: number };
+    last30: { started: number; cancelled: number };
+    pastDue: Array<{ organizationId: string; name: string; plan: string; currentPeriodEnd: string }>;
+  };
 }

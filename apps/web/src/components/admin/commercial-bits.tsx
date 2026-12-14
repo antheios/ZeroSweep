@@ -66,7 +66,7 @@ export function Chips<T extends string>({
           className={chipClass(value === o.key)}
         >
           {o.label}
-          {o.count !== undefined ? <span className="tabular-nums text-zs-dim">{o.count}</span> : null}
+          {o.count !== undefined ? <span className="tabular-nums text-zs-muted">{o.count}</span> : null}
         </button>
       ))}
     </div>

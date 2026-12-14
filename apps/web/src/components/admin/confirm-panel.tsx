@@ -47,8 +47,8 @@ export function ConfirmPanel({
       aria-label={title}
       className={cn("grid gap-3 rounded-lg border bg-zs-inset p-4", variant === "danger" ? "border-zs-err/40" : "border-zs-ctl")}
     >
-      <p className="text-[13px] font-medium text-zs-text">{title}</p>
-      {children ? <div className="text-[13px] leading-relaxed text-zs-muted">{children}</div> : null}
+      <p className="text-sm font-medium text-zs-text">{title}</p>
+      {children ? <div className="text-sm leading-relaxed text-zs-muted">{children}</div> : null}
       {reason ? (
         <Field label={reason.label} hint={reason.hint ?? (reason.optional ? "Optional — recorded in the audit log." : `At least ${reason.minLength} characters — recorded in the audit log.`)}>
           <TextArea value={why} onChange={(e) => setWhy(e.target.value)} maxLength={500} rows={2} />

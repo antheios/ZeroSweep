@@ -3,7 +3,7 @@
 import { Fragment, useState, type ChangeEvent } from "react";
 import { ConfirmPanel } from "./confirm-panel";
 import { formatBytes, formatDate, formatDuration, formatRelative, humanize, shortId } from "./format";
-import { Button, Callout, Card, CardHead, Field, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, Src, TableWrap, Td, TextInput, Th, When } from "./primitives";
+import { Button, Callout, Card, CardHead, Field, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TableWrap, Td, TextInput, Th, When } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import { runStatusTone } from "./tones";
 import type { BackupRow, RestoreChecks, RestoreRow } from "./types";
@@ -115,7 +115,6 @@ export function BackupsScreen() {
             id="h-start"
             title="Start a backup"
             sub="Runs pg_dump, encrypts the dump with AES-256, records its SHA-256 checksum and stamps a retain-until date."
-            right={<Src>POST /platform/backups</Src>}
           />
           <ul className="mt-4 grid gap-2 text-xs leading-relaxed text-zs-dim">
             <li>Backups are encrypted or they do not happen. Without <Mono>PLATFORM_BACKUP_PASSPHRASE_FILE</Mono> and a private <Mono>PLATFORM_BACKUP_DIR</Mono> the backup is refused — nothing is written in plaintext.</li>
@@ -140,7 +139,6 @@ export function BackupsScreen() {
             id="h-backups"
             title="Backup history"
             sub="Every run is recorded, including failed ones."
-            right={<Src>GET /platform/backups</Src>}
           />
           {restore.notice ? <div className="px-5 pb-4"><Callout tone="ok">{restore.notice}</Callout></div> : null}
           <Section state={list.state} bare inset onRetry={list.reload} loading={<Skeleton className="h-[220px]" />}>
@@ -334,10 +332,7 @@ function RestoreHistory({ backupId, onStartTest }: { backupId: string; onStartTe
   const restores = useAdminData<{ items: RestoreRow[] }>(`/platform/backups/${encodeURIComponent(backupId)}/restores`);
   return (
     <div className="zs-enter py-1">
-      <p className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-medium text-zs-muted">
-        <span>Restore tests for this backup</span>
-        <Src>GET /platform/backups/:id/restores</Src>
-      </p>
+      <p className="mb-3 text-sm font-medium text-zs-text">Restore tests for this backup</p>
       <Section state={restores.state} bare onRetry={restores.reload} loading={<Skeleton className="h-20" />}>
         {({ items }) =>
           items.length === 0 ? (
@@ -358,7 +353,7 @@ function RestoreItem({ r }: { r: RestoreRow }) {
   const took = r.completedAt ? Date.parse(r.completedAt) - Date.parse(r.startedAt) : null;
   return (
     <li className="rounded-lg border border-zs-line bg-zs-inset p-4">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-zs-text">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zs-text">
         <Pill tone={runStatusTone(r.status)}>{humanize(r.status)}</Pill>
         <span>into <Mono className="text-zs-text">{r.targetDatabase}</Mono></span>
         {r.isRestoreTest ? <Pill>Restore test</Pill> : null}

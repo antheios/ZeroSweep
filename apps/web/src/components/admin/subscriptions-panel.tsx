@@ -54,7 +54,7 @@ export function SubscriptionsPanel({ data }: { data: CommercialData }) {
           id="h-subs"
           title="Subscriptions"
           sub="One row per subscription record. An organization can have several; the newest live one is the one the platform reads."
-          right={<><Src>GET /platform/subscriptions</Src><Button onClick={() => { setCreating((c) => !c); setNotice(null); }} aria-expanded={creating}>New subscription…</Button></>}
+          right={<Button onClick={() => { setCreating((c) => !c); setNotice(null); }} aria-expanded={creating}>New subscription…</Button>}
         />
         {creating ? (
           <div className="zs-enter px-5 pb-5">
@@ -164,7 +164,7 @@ function NewSubscriptionForm({
   return (
     <form onSubmit={submit} aria-label="New subscription" noValidate className="grid gap-4 rounded-lg border border-zs-ctl bg-zs-inset p-4">
       <div>
-        <p className="text-[13px] font-medium text-zs-text">New subscription</p>
+        <p className="text-sm font-medium text-zs-text">New subscription</p>
         <p className="mt-1 text-xs leading-relaxed text-zs-dim">
           Attaches an organization to the newest version of an ACTIVE plan and copies that version’s quotas onto the organization, replacing its
           current quota policy for every dimension the plan sets. Use it for contract customers and corrections; signup creates its own.
@@ -245,7 +245,6 @@ function TrialsCard({ data, onSwept }: { data: CommercialData; onSwept: (message
         right={
           <>
             {overdue !== null && overdue > 0 ? <Pill tone="warn">{overdue} overdue</Pill> : null}
-            <Src>POST /platform/trials/expire</Src>
             <Button onClick={() => { action.clear(); setConfirming((c) => !c); }} aria-expanded={confirming}>Run expiry sweep…</Button>
           </>
         }

@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ConfirmPanel } from "./confirm-panel";
 import { formatAge, formatAgeCoarse, formatCount, humanize } from "./format";
-import { Button, Callout, Card, CardHead, chipClass, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, Src, TabLabel, TableWrap, Tabs, Td, Th } from "./primitives";
+import { Button, Callout, Card, CardHead, chipClass, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TabLabel, TableWrap, Tabs, Td, Th } from "./primitives";
 import { EmptyBlock, ForbiddenBlock, Section, Skeleton } from "./states";
 import { workerTone } from "./tones";
 import type { FailedJob, QueueRow, WorkerRow } from "./types";
@@ -137,10 +137,7 @@ function QueuesPanel({
 }: { state: LoadState<{ items: QueueRow[] }>; onRetry: () => void; selected: string | null; onSelect: (name: string | null) => void }) {
   return (
     <div className="pt-4">
-      <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 pb-3 text-xs text-zs-dim">
-        <span>The governed queues, read from the queue service on each refresh.</span>
-        <Src>GET /platform/queues</Src>
-      </p>
+      <p className="px-5 pb-3 text-sm text-zs-muted">The governed queues, read from the queue service on each refresh.</p>
       <Section state={state} bare inset onRetry={onRetry} loading={<Skeleton className="h-[320px]" />}>
         {({ items }) =>
           items.length === 0 ? (
@@ -238,9 +235,9 @@ function FailedJobsCard({ queue, onClose, onChanged }: { queue: string; onClose:
         <CardHead
           className="p-5 pb-4"
           id="h-failed"
-          title={<>Failed jobs · <Mono className="text-[14px]">{queue}</Mono></>}
+          title={<>Failed jobs · <Mono className="text-sm">{queue}</Mono></>}
           sub="Retry is limited to job kinds whose payload is IDs-only, and re-runs every authorization and scope gate in the worker. Cancelling an active job is refused — workers own in-flight jobs through their leases."
-          right={<><Src>GET /platform/queues/:name/failed</Src><Button variant="ghost" onClick={onClose}>Close</Button></>}
+          right={<Button variant="ghost" onClick={onClose}>Close</Button>}
         />
         {action.notice ? <div className="px-5 pb-4"><Callout tone="ok">{action.notice}</Callout></div> : null}
         {action.error && confirmId === null ? <div className="px-5 pb-4"><Callout tone="err">{action.error}</Callout></div> : null}
@@ -360,10 +357,7 @@ function WorkersPanel({ state, onRetry }: { state: LoadState<{ items: WorkerRow[
   const [filter, setFilter] = useState<StatusFilter>("ALL");
   return (
     <div className="pt-4">
-      <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 pb-3 text-xs text-zs-dim">
-        <span>Registered worker pools and their last heartbeat.</span>
-        <Src>GET /platform/workers</Src>
-      </p>
+      <p className="px-5 pb-3 text-sm text-zs-muted">Registered worker pools and their last heartbeat.</p>
       <Section state={state} bare inset onRetry={onRetry} loading={<Skeleton className="h-[260px]" />}>
         {({ items }) => {
           if (items.length === 0) {

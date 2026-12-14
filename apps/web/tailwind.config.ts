@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 
-/** Admin plane palette (graphite and one teal accent): CSS-variable triplets
+/** Admin plane palette (graphite and one blue accent): CSS-variable triplets
  *  defined in src/app/admin/admin.css, exposed as zs-* so utilities can take
  *  opacity (bg-zs-ok/15). Only used under .zs-admin; the console skin is untouched. */
 const zs = (name: string) => `rgb(var(--zs-${name}) / <alpha-value>)`;

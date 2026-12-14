@@ -1,10 +1,11 @@
 /*
- * Admin plane skin: graphite surfaces, hairline borders, one teal accent.
- * The console keeps its light framed-sheet skin; this surface is dark ON
- * PURPOSE so an operator always knows they are inside the platform plane.
- *
- * Surfaces and text are neutral, so colour stays on data (status, series).
- * The accent is the console's own teal (#1b6c80) lightened to read on dark.
+ * Admin plane skin: near-black surfaces in dark mode, white ones in light mode, hairline borders, white as the primary
+ * colour and one blue accent for links, focus and the selected state. The plane has its own frame (a floating icon rail
+ * from 1024 px up, a top bar below that; components/admin/admin-shell.tsx), so it takes the whole window: the page is
+ * the darkest surface and the cards sit one step above it, very round, as frosted glass: translucent, blurred, with a
+ * hairline edge and a lit top line (`zs-card`, below), over a few soft blue and violet glows that scroll with the page.
+ * Colour stays on data (status, severity, the lit bar and the donut's parts).
+ * The accent is a blue (the dashboard reference's), bright enough to read on dark; the console keeps its teal.
  *
  * Tokens are RGB triplets so Tailwind can apply opacity to them
  * (bg-zs-ok/15, border-zs-accent/40); tailwind.config.ts maps them to the
@@ -16,37 +17,192 @@
  * fades in with `zs-enter`, below, and closes at once.
  */
 .zs-admin {
-  /* surfaces: page, card, raised (inputs, chips), hover (also the selected row and chip) */
-  --zs-deep: 15 15 16;
-  --zs-bg: 20 20 21;
-  --zs-panel: 25 25 27;
-  --zs-inset: 35 35 37;
-  --zs-hover: 43 43 46;
-  /* hairlines: card edges and row separators; control borders keep 3:1 against the raised surface */
-  --zs-line: 42 42 44;
-  --zs-line2: 35 35 37;
-  --zs-ctl-line: 113 113 120;
+  /* surfaces: sidebar, page, card, raised (inputs, chips, tiles), hover (also the selected row, chip and menu item) */
+  --zs-deep: 6 6 7;
+  --zs-bg: 8 8 9;
+  --zs-panel: 17 17 19;
+  --zs-inset: 26 26 28;
+  --zs-hover: 38 38 41;
+  /* hairlines: card edges and row separators; control borders keep 3:1 against the surface they sit on */
+  --zs-line: 40 40 43;
+  --zs-line2: 28 28 31;
+  --zs-ctl-line: 104 104 110;
+  /* the edge of a button: a label already names it, so this only needs to be seen, not to reach 3:1 like a field's */
+  --zs-btn-line: 56 56 62;
   /* three text roles; "dim" is for meta and captions and holds 4.5:1 on every surface above, hover included */
-  --zs-text: 237 237 237;
-  --zs-muted: 161 161 166;
-  --zs-dim: 146 146 152;
+  --zs-text: 244 244 245;
+  --zs-muted: 160 160 166;
+  --zs-dim: 142 142 148;
   /* the one accent: fills, lines and the selection marker; "-t" is the same hue for text */
-  --zs-accent: 79 181 205;
-  --zs-accent-t: 126 200 219;
-  --zs-on-accent: 20 20 21;
+  --zs-accent: 91 141 255;
+  --zs-accent-t: 142 175 255;
+  --zs-on-accent: 11 11 12;
   /* semantic colours, toned to sit inside the ramp */
   --zs-ok: 76 195 138;
   --zs-warn: 231 176 60;
   --zs-err: 229 72 77;
   --zs-err-t: 245 107 112;
-  --zs-info: 79 181 205;
+  --zs-info: 91 141 255;
   /* severity HIGH sits between warn and err; the other severities reuse err, warn, muted and dim */
   --zs-sev-high: 230 124 68;
+  /* violet: a second colour for one or two marks a screen (the Revenue insight card, one donut part); never a surface */
+  --zs-violet: 150 122 255;
+  /* the lit bar and the selected mark: the accent's softer, lighter pair, top and bottom of a very gentle fade */
+  --zs-lit-a: 112 165 248;
+  --zs-lit-b: 99 156 246;
+  /* the text on the lit bar and its badge: dark on the soft blue (white would be 2.5:1) */
+  --zs-lit-text: 11 11 12;
+  /* corner radii: a card, and a tile that sits on a card; change these two to make the whole plane rounder or squarer */
+  --zs-r-card: 20px;
+  --zs-r-tile: 14px;
+  /* the hatch inside the activity bars (and nowhere else): set it to "none" to turn it off */
+  --zs-hatch: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.055) 0 1px, transparent 1px 6px);
+  /* how strong the fill under a chart line starts (it fades to nothing at the axis) */
+  --zs-area: 0.42;
+  --zs-chart-line: 244 244 250;
+  /* glass: a card is its colour at this opacity over a blurred copy of what is behind it, with a lit edge along the top.
+     --zs-glass-blur is the blur radius; --zs-glow scales the soft colour behind the glass (0 turns it off, the glass stays) */
+  --zs-glass: 0.5;
+  --zs-glass-blur: 18px;
+  --zs-glass-edge: rgb(255 255 255 / 0.1);
+  --zs-glass-hi: rgb(255 255 255 / 0.16);
+  --zs-glass-shadow: inset 1px 0 0 rgb(255 255 255 / 0.07), inset 0 -1px 0 rgb(255 255 255 / 0.03), 0 18px 40px -22px rgb(0 0 0 / 0.7);
+  --zs-glow: 1.7;
+  --zs-glow-a: 91 141 255;
+  --zs-glow-b: 150 122 255;
 
+  color-scheme: dark;
   color: rgb(var(--zs-text));
-  background: rgb(var(--zs-bg));
-  border-radius: 16px;
+  background-color: rgb(var(--zs-bg));
+  /* the light the glass sits on: soft round glows, blue and a little violet. They are tiled down the page's own height at
+     three different lengths (so a phone's long page gets them as often as a laptop's, and they never line up; each sits wholly inside its tile, so no seam shows), scroll with
+     it (nothing is pinned) and sit under a plain veil over the first 130 px (fading out by 270), so the title and the text
+     that stands straight on the page keep a quiet ground. Round and vertical, never diagonal. */
+  background-image:
+    linear-gradient(rgb(var(--zs-bg)) 0, rgb(var(--zs-bg)) 130px, transparent 270px),
+    radial-gradient(640px 520px at 10% 34%, rgb(var(--zs-glow-a) / calc(0.17 * var(--zs-glow))), transparent 72%),
+    radial-gradient(600px 500px at 92% 62%, rgb(var(--zs-glow-b) / calc(0.13 * var(--zs-glow))), transparent 72%),
+    radial-gradient(640px 520px at 66% 56%, rgb(var(--zs-glow-a) / calc(0.15 * var(--zs-glow))), transparent 72%);
+  background-repeat: no-repeat, repeat-y, repeat-y, repeat-y;
+  background-size: 100% 270px, 100% 1180px, 100% 1420px, 100% 1700px;
+  /* one soft geometric face for the plane (next/font loads it in app/admin/layout.tsx); figures stay tabular */
+  font-family: var(--font-zs-sans), "DM Sans", Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
+
+/* Glass. A card is the card colour at --zs-glass opacity over a blurred, slightly more vivid copy of what is behind it, with a
+   hairline edge, a lit line along its top (an inset line, so it follows the corners) and a long soft shadow. A card that is
+   selected keeps its own, stronger border. The same surface, without the shadow or the radius, is `zs-glass` (a pill, a
+   notice); `zs-glass-fill` is only the fill and blur (a field, which keeps its 3:1 border); `zs-glass-pop` is the nearly
+   opaque one for a list that opens over the page; `zs-tint-warn` and `zs-tint-err` add a flat wash of a status colour (a warning or an error notice). */
+.zs-admin .zs-card,
+.zs-admin .zs-glass {
+  background-color: rgb(var(--zs-panel) / var(--zs-glass));
+  -webkit-backdrop-filter: blur(var(--zs-glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--zs-glass-blur)) saturate(1.5);
+  box-shadow: inset 0 1px 0 var(--zs-glass-hi), var(--zs-glass-shadow);
+}
+.zs-admin .zs-card:not(.border-zs-ctl),
+.zs-admin .zs-glass { border-color: var(--zs-glass-edge); }
+.zs-admin .zs-card { border-radius: var(--zs-r-card); }
+.zs-admin .zs-glass-fill {
+  background-color: rgb(var(--zs-panel) / var(--zs-glass));
+  -webkit-backdrop-filter: blur(var(--zs-glass-blur));
+  backdrop-filter: blur(var(--zs-glass-blur));
+}
+.zs-admin .zs-glass-pop {
+  background-color: rgb(var(--zs-inset) / 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  border-color: var(--zs-glass-edge);
+  box-shadow: inset 0 1px 0 var(--zs-glass-hi), 0 24px 48px -20px rgb(0 0 0 / 0.6);
+}
+/* A notice that is a warning or an error: the glass with a flat 6% wash of its colour over it (a one-colour layer, no fade),
+   and its colour for the edge. The glass under the wash keeps the text on a light, even ground. */
+.zs-admin .zs-tint-warn { background-image: linear-gradient(rgb(var(--zs-warn) / 0.06), rgb(var(--zs-warn) / 0.06)); }
+.zs-admin .zs-tint-err { background-image: linear-gradient(rgb(var(--zs-err) / 0.06), rgb(var(--zs-err) / 0.06)); }
+.zs-admin .zs-glass.zs-tint-warn { border-color: rgb(var(--zs-warn) / 0.3); }
+.zs-admin .zs-glass.zs-tint-err { border-color: rgb(var(--zs-err) / 0.3); }
+/* No blur to give (an old browser) or the person asked for less transparency: the card colour, nearly solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .zs-admin .zs-card, .zs-admin .zs-glass, .zs-admin .zs-glass-fill { background-color: rgb(var(--zs-panel) / 0.95); }
+  .zs-admin .zs-glass-pop { background-color: rgb(var(--zs-inset)); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .zs-admin { --zs-glass: 0.96; --zs-glass-blur: 0px; --zs-glow: 0; }
+  .zs-admin .zs-glass-pop { background-color: rgb(var(--zs-inset)); }
+}
+/* A tile that sits on a card (a small figure, a note, a status row): a light tint of the text colour, so it lifts off the
+   glass in either theme; no border. */
+.zs-admin .zs-tile {
+  border-radius: var(--zs-r-tile);
+  background: rgb(var(--zs-text) / 0.045);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+/* A tile's figure: 26px when it fits, and smaller when the text is long or the tile narrow. The tile is the size container, so a
+   figure of N characters gets at most the tile's inner width over N times 0.6em (a digit is a little under that), never below 15px. */
+.zs-admin .zs-tile { container-type: inline-size; }
+.zs-admin .zs-figure { font-size: 26px; font-size: max(15px, min(26px, calc(100cqw / (var(--chars, 4) * 0.6)))); }
+
+/* Boxes inside the cards (notices, form fields, list items, the menu) use the tile radius. Tailwind's rounded-lg is 8px, which
+   looks sharp beside the 20px cards and the pills; the cards themselves already take --zs-r-card the same way. */
+.zs-admin .rounded-lg { border-radius: var(--zs-r-tile); }
+
+/* The track of a segmented control (the series switch): a dark pill pressed into the card; the pressed choice is a white pill. */
+.zs-admin .zs-seg {
+  background: rgb(var(--zs-deep));
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.55);
+}
+
+/* A round button on a card (an arrow to the screen behind the numbers): raised, with a soft light from above. */
+.zs-admin .zs-round {
+  display: inline-flex;
+  height: 40px;
+  width: 40px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgb(var(--zs-line));
+  color: rgb(var(--zs-text));
+  background: rgb(var(--zs-text) / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out;
+}
+.zs-admin .zs-round:hover { border-color: rgb(var(--zs-ctl-line) / 0.6); }
+.zs-admin .zs-round:active { transform: scale(0.96); }
+@media (pointer: coarse) { .zs-admin .zs-round { height: 44px; width: 44px; } }
+@media (prefers-reduced-motion: reduce) { .zs-admin .zs-round { transition: none; } }
+
+/* A stat card (Kpi in components/admin/primitives.tsx): label, figure, change badge, note. From 480 px the badge sits at
+   the label's right; on a phone the cards are too narrow for a long label and a badge side by side ("Organizations"
+   and "n/a"), so it goes under the figure and every card keeps the same shape. */
+.zs-admin .zs-kpi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-content: start;
+  grid-template-areas: "label label" "value value" "delta delta" "foot foot";
+}
+.zs-admin .zs-kpi-label { grid-area: label; align-self: center; }
+.zs-admin .zs-kpi-value { grid-area: value; }
+.zs-admin .zs-kpi-delta { grid-area: delta; justify-self: start; }
+.zs-admin .zs-kpi-foot { grid-area: foot; }
+@media (min-width: 480px) {
+  .zs-admin .zs-kpi { grid-template-areas: "label delta" "value value" "foot foot"; }
+  .zs-admin .zs-kpi-delta { justify-self: end; align-self: center; margin-top: 0; }
+}
+
+/* On a phone the change badge is plain text and the figure, the change and the note read as one group: a pill under the figure
+   weighed as much as the figure itself and split it from its note. */
+@media (max-width: 479px) {
+  .zs-admin .zs-kpi-value { margin-top: 10px; }
+  .zs-admin .zs-kpi-delta { margin-top: 8px; }
+  .zs-admin .zs-kpi-delta > * { min-height: 0; padding: 0; background: transparent; font-weight: 500; }
+  .zs-admin .zs-kpi-foot { margin-top: 4px; }
+}
+/* a service that is down: the one pill in the status list, tinted */
+.zs-admin .zs-pill-alert { background: rgb(var(--zs-err) / 0.16); }
 
 /* fields take the accent border while focused, so the active field is unmistakable */
 .zs-admin input:focus, .zs-admin textarea:focus, .zs-admin select:focus {
@@ -78,65 +234,102 @@
   outline-offset: 2px;
 }
 
-/* A tab row scrolls sideways, which clips anything drawn outside its tabs: draw their ring inside them. */
-.zs-admin [role="tab"]:focus-visible {
+/* A tab row scrolls sideways, which clips anything drawn outside its tabs: draw their ring inside them. The
+   sidebar's menu scrolls up and down and clips the same way. */
+.zs-admin [role="tab"]:focus-visible,
+.zs-admin .zs-navlink:focus-visible {
   outline-offset: -2px;
 }
 
+/* The page's main region takes focus from the skip link; it is not a control, so it needs no ring. */
+.zs-admin #zs-main:focus-visible { outline: none; }
+
 /* loading placeholders: flat blocks that mirror the layout they stand in for (no gradient, no animation) */
 .zs-sk {
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgb(var(--zs-line2));
 }
 
-/* sparkline x labels: centred on their data point */
-.zs-xl { position: relative; height: 16px; margin-top: 8px; }
-.zs-xl span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-
-/* ---- platform topology: isometric CSS 3D, matte, colour only on health ---- */
-.zs-topo { container-type: inline-size; container-name: zs-topo; }
-.zs-topo-box { --k: 1; position: relative; height: calc(400px * var(--k)); margin-top: 16px; overflow: hidden; }
-.zs-topo-scene { position: absolute; left: 50%; top: 0; width: 680px; height: 400px; margin-left: -340px; transform: scale(var(--k)); transform-origin: 50% 0; }
-.zs-topo-plane { position: absolute; left: 340px; top: 200px; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(58deg) rotateZ(-30deg); }
-.zs-topo-edge { position: absolute; height: 2px; margin-top: -1px; border-radius: 1px; background: rgb(var(--zs-text) / 0.2); transform-origin: 0 50%; }
-
-/* health decides the one colour in the scene */
-.zs-t-ok { --c: var(--zs-ok); }
-.zs-t-warn { --c: var(--zs-warn); }
-.zs-t-err { --c: var(--zs-err); }
-.zs-t-idle { --c: var(--zs-dim); }
-
-.zs-topo-pad {
-  position: absolute; width: 92px; height: 60px; border-radius: 12px;
-  border: 1px solid rgb(var(--zs-text) / 0.16);
-  background: rgb(var(--zs-inset));
-  transform-style: preserve-3d;
+/* The activity chart's bars: a capsule with a faint hatch, a hairline edge and a short cap line near its top. The lit bar (the
+   latest day, or the day being pointed at) is the accent's soft blue with a white cap and no hatch. */
+.zs-admin .zs-bar {
+  background-color: rgb(var(--zs-inset));
+  background-image: var(--zs-hatch);
+  border-color: rgb(var(--zs-text) / 0.09);
 }
-.zs-topo-pad::before { content: ""; position: absolute; inset: -1px; border-radius: 12px; background: rgb(var(--zs-deep)); transform: translateZ(-10px); }
-.zs-topo-pad.zs-t-warn, .zs-topo-pad.zs-t-err { border-color: rgb(var(--c) / 0.7); }
-
-.zs-topo-node {
-  position: absolute; width: 156px; height: 56px; padding: 0 12px;
-  display: flex; flex-direction: column; justify-content: center; gap: 4px;
-  border-radius: 10px; border: 1px solid rgb(var(--zs-text) / 0.16);
-  background: rgb(var(--zs-hover));
-  transform-origin: 50% 100%;
-  transform: rotateZ(30deg) rotateX(-58deg);
+.zs-admin .zs-bar-cap { background: rgb(var(--zs-text) / 0.72); }
+.zs-admin .zs-bar[data-on] {
+  border-color: rgb(var(--zs-lit-b));
+  background-color: rgb(var(--zs-lit-b));
+  background-image: linear-gradient(180deg, rgb(var(--zs-lit-a)), rgb(var(--zs-lit-b)));
 }
-.zs-topo-node::after {
-  content: ""; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; margin-left: -5px;
-  background: rgb(var(--zs-hover)); border: solid rgb(var(--zs-text) / 0.16); border-width: 0 1px 1px 0; transform: rotate(45deg);
+.zs-admin .zs-bar[data-on] .zs-bar-cap { background: rgb(var(--zs-lit-text) / 0.85); }
+.zs-admin .zs-bar[data-on] b { color: rgb(var(--zs-lit-text)); }
+/* the change badge on the lit bar: the bar's blue, ringed in the card's colour so it reads as sitting on top of it */
+.zs-admin .zs-bar-badge {
+  background: rgb(var(--zs-lit-a));
+  color: rgb(var(--zs-lit-text));
+  box-shadow: 0 0 0 2px rgb(var(--zs-panel));
 }
-.zs-topo-node b { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.2; font-weight: 500; color: rgb(var(--zs-text)); }
-.zs-topo-node i { font-size: 14.5px; line-height: 1.3; font-style: normal; color: rgb(var(--zs-dim)); }
 
-/* narrow cards: the stage would shrink below a readable size, so show the same services as plain tiles */
-.zs-topo-tiles { display: none; margin-top: 16px; }
-@container zs-topo (max-width: 700px) { .zs-topo-box { --k: 0.88; } }
-@container zs-topo (max-width: 600px) { .zs-topo-box { --k: 0.82; } }
-@container zs-topo (max-width: 559px) {
-  .zs-topo-box { display: none; }
-  .zs-topo-tiles { display: grid; }
+/* The Revenue line chart: a lit line with a soft glow, and the picked entry as a tall translucent pill that ends in a ring. */
+.zs-admin .zs-area-line {
+  stroke: rgb(var(--zs-chart-line));
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 7px rgb(var(--zs-violet) / 0.75));
+}
+/* The small squares under the line, drawn only below it (the chart clips this layer to the shape under the curve) and fading out towards the axis. */
+.zs-admin .zs-area-grid {
+  background-image:
+    linear-gradient(rgb(var(--zs-violet) / 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--zs-violet) / 0.2) 1px, transparent 1px);
+  background-size: 14px 14px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 90%);
+  mask-image: linear-gradient(180deg, #000, transparent 90%);
+}
+.zs-admin .zs-area-pill {
+  background: linear-gradient(180deg, rgb(var(--zs-violet) / 0.4), rgb(var(--zs-violet) / 0.05));
+  border: 1px solid rgb(var(--zs-violet) / 0.35);
+}
+.zs-admin .zs-area-dot {
+  background: rgb(var(--zs-panel));
+  border: 2px solid rgb(var(--zs-text));
+  box-shadow: 0 0 0 5px rgb(var(--zs-violet) / 0.3);
+}
+
+/* The change on the 30 days before: a filled pill in the reference's way, green up and red down (a tint in the light theme). */
+.zs-admin .zs-chip-up,
+.zs-admin .zs-chip-down { color: #0b0d0c; font-weight: 600; }
+.zs-admin .zs-chip-up { background: rgb(var(--zs-ok)); }
+.zs-admin .zs-chip-down { background: rgb(var(--zs-err-t)); }
+
+/* The one violet card on the Revenue screen: a flat deep violet that keeps white text above 4.5:1. It is a coloured card in
+   both themes, so the text on it is white in both. */
+.zs-admin .zs-insight {
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background-color: #5438c8;
+}
+
+/* A meter of thin ticks: 3 px lit, 4 px apart, cut off where the share ends (set --tick to the colour). */
+.zs-admin .zs-ticks { background-image: repeating-linear-gradient(90deg, var(--tick) 0 3px, transparent 3px 7px); }
+
+/* The donut and its list: stacked on a narrow card (the ring centred over the list), side by side once the card is wide
+   enough for both, and with each part's share too on a wide one. */
+.zs-admin .zs-donut-wrap { container-type: inline-size; }
+.zs-admin .zs-donut { display: grid; width: 100%; justify-items: center; gap: 18px; }
+.zs-admin .zs-donut-ring { width: 168px; height: 168px; }
+.zs-admin .zs-donut-share { display: none; }
+@container (min-width: 330px) {
+  .zs-admin .zs-donut { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: stretch; gap: 20px; }
+  .zs-admin .zs-donut-ring { width: 156px; height: 156px; }
+}
+@container (min-width: 460px) {
+  .zs-admin .zs-donut { gap: 28px; }
+  .zs-admin .zs-donut-ring { width: 200px; height: 200px; }
+  .zs-admin .zs-donut-share { display: block; }
 }
 
 /* A grid with no explicit column template sizes its implicit track to its widest content, and a table's minimum
@@ -169,33 +362,88 @@
   .zs-tablewrap td[colspan]::before { content: none; }
 }
 
-/* The admin plane follows the phone's theme too: graphite in dark mode
+/* The compact stack (Recent users): a row is a short block instead of one label/value line per column. Name over email with the
+   status on the right; under it one muted line that runs on and wraps: organization, role, joined, last sign-in. The cells keep
+   the table's order (user, organization, role, status, joined, last sign-in), so this only moves them. */
+@container (max-width: 660px) {
+  .zs-tablewrap[data-stack="compact"] tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 2px; padding: 12px 16px; }
+  .zs-tablewrap[data-stack="compact"] tr::after { content: ""; order: 3; flex: 0 0 100%; height: 0; }
+  .zs-tablewrap[data-stack="compact"] td { display: block; justify-items: start; padding: 0; text-align: left; font-size: 12px; line-height: 1.5; }
+  .zs-tablewrap[data-stack="compact"] td::before { content: none; }
+  .zs-tablewrap[data-stack="compact"] td:nth-child(1) { order: 1; flex: 1 1 0; min-width: 0; font-size: 14px; }
+  .zs-tablewrap[data-stack="compact"] td:nth-child(4) { order: 2; flex: none; }
+  .zs-tablewrap[data-stack="compact"] td:nth-child(2) { order: 4; min-width: 0; }
+  .zs-tablewrap[data-stack="compact"] td:nth-child(3) { order: 5; }
+  .zs-tablewrap[data-stack="compact"] td:nth-child(5) { order: 6; }
+  .zs-tablewrap[data-stack="compact"] td:nth-child(6) { order: 7; }
+  .zs-tablewrap[data-stack="compact"] td:nth-child(5)::before,
+  .zs-tablewrap[data-stack="compact"] td:nth-child(6)::before { content: attr(data-label) " "; font-size: 12px; font-weight: 400; color: rgb(var(--zs-dim)); }
+}
+/* the last row's line would sit on the card's own bottom edge, past its rounded corners */
+.zs-tablewrap[data-stack="compact"] tbody tr:last-child,
+.zs-tablewrap[data-stack="compact"] tbody tr:last-child > td { border-bottom: 0; }
+
+/* The rail's icons carry their names as tooltips, which need a pointer or a keyboard. On a touch screen (no hover) the
+   names sit under the icons instead and the rail is a little wider; with a mouse the rail stays icon-only. */
+@media (hover: none) and (pointer: coarse) {
+  .zs-admin .zs-rail { width: 92px; padding-inline: 6px; }
+  .zs-admin .zs-rail nav, .zs-admin .zs-rail nav > div, .zs-admin .zs-rail ul, .zs-admin .zs-rail > div, .zs-admin .zs-rail li { width: 100%; }
+  .zs-admin .zs-rail .zs-navlink { width: 100%; height: auto; min-height: 52px; flex-direction: column; gap: 3px; padding: 7px 2px; }
+  .zs-admin .zs-rail .zs-rail-label { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: 11px; font-weight: 500; line-height: 1.2; text-align: center; }
+  .zs-admin .zs-rail .zs-tip { display: none; }
+}
+
+/* The admin plane follows the phone's theme too: near-black in dark mode
    (the tokens above), this white ramp in light mode (owner-approved
-   preview, 2026-11-30). Same roles, console teal as the accent.
+   preview, 2026-11-30). Same roles, a deeper blue as the accent. The page
+   is a hair darker than the cards, so a white card still stands out of it.
    Text roles must reach 4.5:1 on the darkest surface they sit on, which is
    the inset/hover grey (status pills, chips, hovered rows), not the white
    page: dim and warn are the two that need the most care. */
 @media (prefers-color-scheme: light) {
   .zs-admin {
-    --zs-deep: 240 242 244;
-    --zs-bg: 255 255 255;
-    --zs-panel: 248 249 250;
-    --zs-inset: 235 237 238;
-    --zs-hover: 232 234 236;
-    --zs-line: 232 234 236;
-    --zs-line2: 240 241 242;
-    --zs-ctl-line: 140 142 146;
-    --zs-text: 19 20 22;
-    --zs-muted: 93 95 96;
-    --zs-dim: 103 105 109;
-    --zs-accent: 27 108 128;
-    --zs-accent-t: 27 108 128;
+    --zs-deep: 244 244 246;
+    --zs-bg: 250 250 251;
+    --zs-panel: 255 255 255;
+    --zs-inset: 244 244 246;
+    --zs-hover: 236 236 239;
+    --zs-line: 228 228 232;
+    --zs-line2: 238 238 241;
+    --zs-ctl-line: 138 138 146;
+    --zs-btn-line: 212 212 218;
+    --zs-text: 17 17 19;
+    --zs-muted: 92 92 100;
+    --zs-dim: 102 102 110;
+    --zs-accent: 37 99 235;
+    --zs-accent-t: 29 78 216;
     --zs-on-accent: 255 255 255;
-    --zs-ok: 30 123 79;
+    --zs-ok: 26 116 73;
     --zs-warn: 130 102 24;
     --zs-err: 196 36 42;
     --zs-err-t: 196 36 42;
-    --zs-info: 27 108 128;
+    --zs-info: 29 78 216;
     --zs-sev-high: 194 84 30;
+    --zs-violet: 109 74 220;
+    --zs-area: 0.2;
+    --zs-chart-line: 109 74 220;
+    --zs-lit-a: 37 99 235;
+    --zs-lit-b: 29 78 216;
+    --zs-lit-text: 255 255 255;
+    --zs-hatch: repeating-linear-gradient(135deg, rgb(17 17 19 / 0.06) 0 1px, transparent 1px 6px);
+    /* glass on white: the card is white at 72%, edged in a faint dark line, lit white along the top, with a blue-tinted shadow */
+    --zs-glass: 0.72;
+    --zs-glass-edge: rgb(17 17 19 / 0.08);
+    --zs-glass-hi: rgb(255 255 255 / 0.95);
+    --zs-glass-shadow: inset 1px 0 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(17 17 19 / 0.03), 0 16px 36px -22px rgb(30 50 110 / 0.35);
+    --zs-glow: 1.2;
+    --zs-glow-a: 110 160 255;
+    --zs-glow-b: 175 150 255;
+
+    color-scheme: light;
   }
+  .zs-admin .zs-chip-up { background: rgb(var(--zs-ok) / 0.12); color: rgb(var(--zs-ok)); }
+  .zs-admin .zs-chip-down { background: rgb(var(--zs-err) / 0.14); color: rgb(var(--zs-err-t)); }
+  .zs-admin .zs-tile { box-shadow: none; background: rgb(var(--zs-text) / 0.04); }
+  .zs-admin .zs-seg { box-shadow: none; }
+  .zs-admin .zs-round { box-shadow: none; background: rgb(var(--zs-text) / 0.05); }
 }

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Chips } from "./commercial-bits";
 import { LIST_CAP } from "./commercial-data";
 import { formatCount, formatDateTimeUtc, formatRelative, shortId } from "./format";
-import { Button, Callout, Card, CardHead, Kpi, KpiGrid, Mono, PageTitle, Pill, Src, TableWrap, Td, TextInput, Th } from "./primitives";
+import { Button, Callout, Card, CardHead, Kpi, KpiGrid, Mono, PageTitle, Pill, TableWrap, Td, TextInput, Th } from "./primitives";
 import { EmptyBlock, ForbiddenBlock, Section, Skeleton } from "./states";
 import { effectiveSession, sessionLabel, sessionTone } from "./support-info";
 import { SessionDetail } from "./support-detail";
@@ -93,7 +93,6 @@ export function SupportScreen() {
                   id="h-sessions"
                   title="Support sessions"
                   sub="Newest first. Select a row for its reason, scope and audit trail. Approval is a tenant action, so this page has no Approve button."
-                  right={<Src>GET /platform/support-access</Src>}
                 />
                 <div className="grid gap-3 px-5 pb-4">
                   <Chips
@@ -206,7 +205,7 @@ function HowItWorks() {
   return (
     <Card labelledBy="h-how-support">
       <CardHead id="h-how-support" title="How support access works" sub="The rules the API applies today, and where it stops." />
-      <ol className="mt-4 grid gap-4 text-[13px] min-[560px]:grid-cols-2 min-[1230px]:grid-cols-4">
+      <ol className="mt-4 grid gap-4 text-sm min-[560px]:grid-cols-2 min-[1230px]:grid-cols-4">
         {steps.map(([title, text]) => (
           <li key={title}><b className="block font-medium text-zs-text">{title}</b><span className="mt-1 block text-xs leading-relaxed text-zs-dim">{text}</span></li>
         ))}

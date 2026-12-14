@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { AuditNote, OrgSelect } from "./commercial-bits";
 import { LIST_CAP } from "./commercial-data";
 import { formatDateTimeUtc } from "./format";
-import { Button, Callout, Card, CardHead, chipClass, Field, Src, TextArea, TextInput } from "./primitives";
+import { Button, Callout, Card, CardHead, chipClass, Field, TextArea, TextInput } from "./primitives";
 import { AREA_SUGGESTIONS, DURATION_PRESETS } from "./support-info";
 import type { OrgRow, SupportSession } from "./types";
 import { postJson, useAction } from "./use-admin-data";
@@ -81,7 +81,6 @@ export function RequestForm({
         id="h-request"
         title="Request support access"
         sub="Asks a tenant for time-boxed access. The request starts as awaiting approval and grants nothing until an OWNER or ADMIN of that organization approves it."
-        right={<Src>POST /platform/support-access</Src>}
       />
       <form onSubmit={submit} aria-label="Request support access" noValidate className="mt-4 grid gap-4">
         {!orgsReady ? (
@@ -122,7 +121,7 @@ export function RequestForm({
               {areas.filter((a) => !(AREA_SUGGESTIONS as readonly string[]).includes(a)).length > 0 ? (
                 <ul aria-label="Custom areas" className="flex flex-wrap gap-2">
                   {areas.filter((a) => !(AREA_SUGGESTIONS as readonly string[]).includes(a)).map((a) => (
-                    <li key={a} className="inline-flex items-center gap-2 rounded-lg border border-zs-ctl bg-zs-inset py-1 pl-3 pr-1 text-[13px] text-zs-text [@media(pointer:coarse)]:py-0">
+                    <li key={a} className="inline-flex items-center gap-2 rounded-lg border border-zs-ctl bg-zs-inset py-1 pl-3 pr-1 text-sm text-zs-text [@media(pointer:coarse)]:py-0">
                       {a}
                       <button type="button" aria-label={`Remove ${a}`} onClick={() => toggleArea(a)} className="grid size-6 place-items-center rounded-md text-zs-dim hover:bg-zs-hover hover:text-zs-text [@media(pointer:coarse)]:size-11">×</button>
                     </li>

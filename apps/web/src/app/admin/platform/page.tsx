@@ -125,7 +125,7 @@ function ReleaseCard({ release }: { release: PlatformOverview["release"] }) {
   return (
     <Card labelledBy="h-release" className="flex-[1_1_280px]">
       <CardHead id="h-release" title="Release" right={<Pill tone="info">{release.environment}</Pill>} />
-      <dl className="mt-4 grid gap-3 text-[13px]">
+      <dl className="mt-4 grid gap-3 text-sm">
         <DefRow label="Version"><Mono>{release.version}</Mono></DefRow>
         <DefRow label="Commit"><Mono title={release.commit}>{shortCommit(release.commit)}</Mono></DefRow>
       </dl>
@@ -139,7 +139,7 @@ function ReleaseCard({ release }: { release: PlatformOverview["release"] }) {
         <p className="text-xs font-medium text-zs-muted">Last recorded deployment</p>
         {rec ? (
           <>
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-zs-text">
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zs-text">
               <Mono>{rec.version}</Mono>
               <Mono className="text-zs-dim">{shortCommit(rec.commit)}</Mono>
               <Pill tone={runStatusTone(rec.status)}>{humanize(rec.status)}</Pill>
@@ -171,7 +171,7 @@ function ConfigCard({ config }: { config: PlatformOverview["productionConfig"] }
   return (
     <Card labelledBy="h-config" className="flex-[1_1_280px]">
       <CardHead id="h-config" title="Production configuration" right={pill} />
-      <p className="mt-4 flex items-baseline justify-between gap-3 text-[13px]">
+      <p className="mt-4 flex items-baseline justify-between gap-3 text-sm">
         <span className="text-zs-dim">Mode</span><Mono className="text-zs-text">{config.mode}</Mono>
       </p>
       {total > 0 ? (
@@ -220,7 +220,7 @@ function InfrastructureRow({ o, onRefresh }: { o: PlatformOverview; onRefresh: (
     <div className="flex flex-wrap items-stretch gap-4">
       <Card labelledBy="h-storage" className="flex-[1_1_280px]">
         <CardHead id="h-storage" title="Storage & backups" right={<TextLink href="/admin/platform/backups">Open backups →</TextLink>} />
-        <dl className="mt-4 grid gap-3 text-[13px]">
+        <dl className="mt-4 grid gap-3 text-sm">
           <DefRow label="Object storage"><Pill tone={storage.tone}>{storage.label}</Pill></DefRow>
           <DefRow label="Endpoint"><Mono>{o.storage.endpoint}</Mono></DefRow>
         </dl>
@@ -229,7 +229,7 @@ function InfrastructureRow({ o, onRefresh }: { o: PlatformOverview; onRefresh: (
           <p className="text-xs font-medium text-zs-muted">Latest backup</p>
           {backup ? (
             <>
-              <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-zs-text">
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zs-text">
                 {humanize(backup.kind)}
                 <Pill tone={runStatusTone(backup.status)}>{humanize(backup.status)}</Pill>
                 <Pill tone={backup.encrypted ? "ok" : "err"}>{backup.encrypted ? "Encrypted" : "Not encrypted"}</Pill>

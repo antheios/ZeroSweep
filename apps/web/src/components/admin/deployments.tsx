@@ -2,7 +2,7 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { humanize, shortCommit } from "./format";
-import { Button, Callout, Card, CardHead, Field, Mono, Pill, Src, TableWrap, Td, TextArea, TextInput, Th, When } from "./primitives";
+import { Button, Callout, Card, CardHead, Field, Mono, Pill, TableWrap, Td, TextArea, TextInput, Th, When } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import { runStatusTone } from "./tones";
 import type { DeploymentRecord } from "./types";
@@ -21,12 +21,9 @@ export function DeploymentsCard({
         title="Deployments"
         sub="Operator-recorded evidence of what was released and when. Nothing here is detected automatically."
         right={
-          <>
-            <Src>GET /platform/deployments</Src>
-            <Button aria-expanded={formOpen} aria-controls={formOpen ? "deploy-form" : undefined} onClick={() => { action.clear(); setFormOpen((v) => !v); }}>
-              {formOpen ? "Close form" : "Record deployment…"}
-            </Button>
-          </>
+          <Button aria-expanded={formOpen} aria-controls={formOpen ? "deploy-form" : undefined} onClick={() => { action.clear(); setFormOpen((v) => !v); }}>
+            {formOpen ? "Close form" : "Record deployment…"}
+          </Button>
         }
       />
       {action.notice ? <div className="px-5 pb-4"><Callout tone="ok">{action.notice} Recorded in the audit log.</Callout></div> : null}
@@ -129,7 +126,7 @@ function RecordDeploymentForm({
       <Field label="Notes" hint="Optional">
         <TextArea value={f.notes} onChange={(e) => setF((p) => ({ ...p, notes: e.target.value }))} rows={2} maxLength={500} />
       </Field>
-      <label className="flex min-h-10 items-center gap-3 text-[13px] text-zs-muted [@media(pointer:coarse)]:min-h-11">
+      <label className="flex min-h-10 items-center gap-3 text-sm text-zs-muted [@media(pointer:coarse)]:min-h-11">
         <input
           type="checkbox"
           checked={f.rollback}

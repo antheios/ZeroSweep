@@ -16,8 +16,9 @@ import { apiFetch } from "@/lib/api-client";
  * "Advanced tools" group rows, which expand in place and the group
  * holding the current page opens automatically. Navigation behaviour
  * (live ⌘K filter, drawer, user row, admin link) is unchanged — only
- * the colours, type and frame moved. The Admin page keeps its own
- * Dashdark look inside this sheet; this file never restyles it.
+ * the colours, type and frame moved. The admin plane (/admin) brings its
+ * own sidebar and top bar (components/admin/admin-shell.tsx), so this
+ * shell steps aside there and renders the page as it is.
  */
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -141,6 +142,9 @@ const PRIMARY: { href: string; label: string; hint: string; icon: (props: IconPr
 
 const isActive = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
+/** The admin plane draws its own frame, so the console's chrome (and its account lookup) stays out of it. */
+const inAdminPlane = (pathname: string) => pathname === "/admin" || pathname.startsWith("/admin/");
 
 interface MeInfo { name?: string; email?: string; role?: string; isPlatformAdmin?: boolean; }
 
@@ -285,7 +289,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (pathname === "/login" || !authenticated) return;
+    if (pathname === "/login" || !authenticated || inAdminPlane(pathname)) return;
     let cancelled = false;
     (async () => {
       // Retry a couple of times: while the API is waking up, a failed
@@ -336,7 +340,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return allItems.filter((i) => i.label.toLowerCase().includes(q)).slice(0, 12);
   }, [query, allItems]);
 
-  if (pathname === "/login" || pathname === "/invite" || (pathname === "/" && !authenticated)) return <>{children}</>;
+  if (pathname === "/login" || pathname === "/invite" || inAdminPlane(pathname) || (pathname === "/" && !authenticated)) return <>{children}</>;
   if (pathname === "/legal" || pathname.startsWith("/legal/")) {
     // Public documents: no console chrome (the sidebar belongs to the
     // signed-in console, and a signed-out reader has no session behind

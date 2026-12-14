@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Chips } from "./commercial-bits";
 import { SCAN_GATED_FEATURES } from "./commercial-info";
 import { humanize } from "./format";
-import { Button, Card, CardHead, Mono, Pill, Src, TableWrap, Td, Th } from "./primitives";
+import { Button, Card, CardHead, Mono, Pill, TableWrap, Td, Th } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { FeatureRow } from "./types";
 import { useAdminData } from "./use-admin-data";
@@ -27,7 +27,7 @@ export function FeaturesPanel() {
         id="h-features"
         title="Feature registry"
         sub="Every feature a plan can switch on. The registry is code, not data: it changes with a release, not from this page."
-        right={<><Src>GET /platform/features</Src><Button variant="ghost" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button></>}
+        right={<Button variant="ghost" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
       />
       <Section state={list.state} bare inset onRetry={list.reload} loading={<Skeleton className="h-[260px]" />}>
         {({ items }) => {

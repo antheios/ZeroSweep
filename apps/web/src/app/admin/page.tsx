@@ -1,25 +1,31 @@
 "use client";
 
-import { BarRow, Sparkline, StackBar, sparkSummary } from "@/components/admin/charts";
-import { formatCount, formatDate, formatRelative, humanize } from "@/components/admin/format";
-import { Button, Callout, Card, CardHead, Kpi, KpiGrid, PageTitle, Pill, Src, TableWrap, Td, TextLink, Th, toneText } from "@/components/admin/primitives";
+import { useState } from "react";
+import { Delta, DonutCard, OrganizationsCard, UsersCard } from "@/components/admin/business";
+import { BarChart, dayLabel, sparkSummary } from "@/components/admin/charts";
+import { formatCount, formatDate, formatRelative, formatShare, humanize } from "@/components/admin/format";
+import { TriangleIcon } from "@/components/admin/icons";
+import { Button, Callout, Card, CardHead, Dot, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, type Tone } from "@/components/admin/primitives";
 import { EmptyBlock, Section, Skeleton } from "@/components/admin/states";
-import { StatusList, needsAttention, overallStatus } from "@/components/admin/status-list";
-import { Topology } from "@/components/admin/Topology";
-import type { DashboardData, WindowStat } from "@/components/admin/types";
+import { checkKeys, checkName, needsAttention, nodeHealth, overallStatus } from "@/components/admin/status-list";
+import type { DashboardData } from "@/components/admin/types";
 import { useAdminData } from "@/components/admin/use-admin-data";
+import { cn } from "@/lib/utils";
 
 /**
  * Admin overview. Every value comes from GET /platform/dashboard — real row
  * counts and live health checks only; an empty table says so instead of
  * showing sample rows, and a failed load says so instead of showing zeros.
  * Above the numbers, a line names any service that is down or not configured and links to Platform ops.
+ *
+ * The page is a few big cards on a grid: the four platform counts; the activity chart with the system status beside it;
+ * the cards that split a total (organizations, users, scans, findings); and the recent users. Money is on the Revenue screen.
  */
 
 const SEVERITY_ORDER = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"];
 /** Severity is the one place on this screen with several hues, and each one means something: warm for what needs action, grey for the rest. */
 const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: "rgb(var(--zs-err))", HIGH: "rgb(var(--zs-sev-high))", MEDIUM: "rgb(var(--zs-warn))", LOW: "rgb(var(--zs-muted))", INFO: "rgb(var(--zs-dim) / 0.6)",
+  CRITICAL: "rgb(var(--zs-err))", HIGH: "rgb(var(--zs-sev-high))", MEDIUM: "rgb(var(--zs-warn))", LOW: "rgb(var(--zs-muted))", INFO: "rgb(var(--zs-dim))",
 };
 const NEUTRAL_BAR = "rgb(var(--zs-dim))";
 const SCAN_ORDER = ["COMPLETED", "RUNNING", "QUEUED", "PENDING", "PAUSED", "FAILED", "CANCELLED"];
@@ -28,56 +34,48 @@ const SCAN_COLORS: Record<string, string> = {
   PAUSED: "rgb(var(--zs-warn))", FAILED: "rgb(var(--zs-err))", CANCELLED: "rgb(var(--zs-ctl-line))",
 };
 
-/**
- * The change against the prior window. The arrow shows direction and nothing more: whether up is good depends on
- * the metric (more findings is not good news), so it carries no verdict colour. Zero is "no change", not an arrow.
- */
-function Delta({ w }: { w: WindowStat }) {
-  if (w.deltaPct === null) return <Pill dot={false}>no baseline</Pill>;
-  if (w.deltaPct === 0) return <Pill dot={false}>no change</Pill>;
-  const up = w.deltaPct > 0;
-  return (
-    <Pill dot={false}>
-      <span aria-hidden="true">{up ? "↗" : "↘"}</span>
-      {Math.abs(w.deltaPct)}%<span className="sr-only">{up ? " up" : " down"}</span>
-    </Pill>
-  );
-}
-
 function sortBy<T>(rows: T[], key: (r: T) => string, order: string[]): T[] {
   const rank = (r: T) => { const i = order.indexOf(key(r)); return i === -1 ? order.length : i; };
   return [...rows].sort((a, b) => rank(a) - rank(b));
 }
 
 function OverviewSkeleton() {
+  const wide = "min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1280px]:grid-cols-[minmax(0,1fr)_380px]";
   return (
     <div className="grid gap-4" role="status" aria-live="polite">
       <span className="sr-only">Loading the platform overview…</span>
       <KpiGrid count={4}>
-        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[132px]" />)}
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[174px] min-[480px]:h-[132px]" />)}
       </KpiGrid>
-      <div className="flex flex-wrap gap-4">
-        <Skeleton className="h-[420px] min-w-0 flex-[2_1_600px]" />
-        <Skeleton className="h-[420px] min-w-0 flex-[1_1_280px]" />
+      <div className={cn("grid gap-4", wide)}>
+        <Skeleton className="h-[500px]" />
+        <Skeleton className="h-[500px]" />
       </div>
+      <div className="grid gap-4 min-[720px]:grid-cols-2">
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[420px]" />)}
+      </div>
+      <Skeleton className="h-[320px]" />
     </div>
   );
 }
 
 export default function AdminOverviewPage() {
   const { state, reload } = useAdminData<DashboardData>("/platform/dashboard");
-  const me = useAdminData<{ name?: string; email?: string }>("/auth/me");
-  const who = me.state.status === "ready" ? (me.state.data.name || me.state.data.email) : null;
 
   return (
     <div>
       <PageTitle
         title="Platform overview"
-        lead={who ? `Signed in as ${who}. Live platform state — nothing here is sampled or estimated.` : "Live platform state — nothing here is sampled or estimated."}
+        lead={
+          <>
+            <span className="max-md:hidden">Live platform state — nothing here is sampled or estimated.</span>
+            {state.status === "ready" ? <span className="tabular-nums md:hidden">Updated {formatRelative(state.data.generatedAt)}</span> : null}
+          </>
+        }
         actions={
           <>
-            {state.status === "ready" ? <span className="text-xs tabular-nums text-zs-dim">Updated {formatRelative(state.data.generatedAt)}</span> : null}
-            <Button onClick={reload} disabled={state.status === "loading"}>Refresh</Button>
+            {state.status === "ready" ? <span className="text-sm tabular-nums text-zs-muted max-md:hidden">Updated {formatRelative(state.data.generatedAt)}</span> : null}
+            <Button variant="primary" onClick={reload} disabled={state.status === "loading"}>Refresh</Button>
           </>
         }
       />
@@ -88,119 +86,238 @@ export default function AdminOverviewPage() {
   );
 }
 
+/** One average, with a decimal only where it would otherwise round away most of what it says. */
+function formatAverage(n: number): string {
+  return n >= 10 ? formatCount(Math.round(n)) : n.toFixed(1);
+}
+
+type Series = "scans" | "users" | "organizations" | "workspaces" | "targets" | "findings";
+const SERIES: Array<{ id: Series; label: string }> = [
+  { id: "scans", label: "Scans" }, { id: "users", label: "Users" }, { id: "organizations", label: "Organizations" },
+  { id: "workspaces", label: "Workspaces" }, { id: "targets", label: "Targets" }, { id: "findings", label: "Findings" },
+];
+
+/**
+ * How the latest half of a series compares with the half before it (7 days against the 7 before, for 14 days), as a round
+ * chip with a triangle. It is green only when a series that grows with use is up; more findings is not good news and a fall
+ * is not necessarily bad, so everything else is quiet and says the direction only.
+ */
+function Trend({ pct, good, span }: { pct: number; good: boolean; span: string }) {
+  const up = pct > 0;
+  return (
+    <span className={cn("inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium tabular-nums", up && good ? "zs-chip-up" : "bg-zs-hover text-zs-text")}>
+      {pct === 0 ? null : <TriangleIcon aria-hidden="true" className={cn("size-2", !up && "rotate-180")} />}
+      {Math.abs(pct)}%
+      <span className="sr-only">{pct === 0 ? " no change" : up ? " up" : " down"} on the {span} before</span>
+    </span>
+  );
+}
+
+function Activity({ d }: { d: DashboardData }) {
+  const [series, setSeries] = useState<Series>("scans");
+  const days = d.series14d.days;
+  // only the series this API sent, each matching the days
+  const options = SERIES.filter((o) => d.series14d[o.id]?.length === days.length);
+  const shown = options.some((o) => o.id === series) ? series : (options[0]?.id ?? "scans");
+  const values = d.series14d[shown] ?? [];
+  const name = SERIES.find((o) => o.id === shown)?.label ?? "Scans";
+  const s = sparkSummary(values);
+  const peakAt = values.indexOf(s.peak);
+  const latest = values.length - 1;
+  // the latest half against the half before it, from the same numbers the bars show
+  const half = Math.floor(values.length / 2);
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const recent = half > 0 ? sum(values.slice(values.length - half)) : 0;
+  const before = half > 0 ? sum(values.slice(values.length - 2 * half, values.length - half)) : 0;
+  const pct = before > 0 ? Math.round(((recent - before) / before) * 100) : null;
+  const span = `${half} days`;
+  return (
+    <Card labelledBy="h-activity" className="flex flex-col">
+      <CardHead
+        id="h-activity"
+        title="Platform activity"
+        right={options.length > 1 ? <Segmented scroll label="Series shown" value={shown} onChange={setSeries} options={options} /> : undefined}
+      />
+      <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className={cn("font-normal leading-none tracking-[-0.02em] tabular-nums text-zs-text", formatCount(s.total).length > 9 ? "text-4xl" : "text-[44px]")}>{formatCount(s.total)}</span>
+        {pct !== null ? <Trend pct={pct} good={shown !== "findings"} span={span} /> : null}
+      </p>
+      <p className="mt-2 text-[13px] tabular-nums text-zs-muted">
+        {name.toLowerCase()} in the last {values.length} days
+        {pct !== null ? <> · last {half} days {formatCount(recent)} against {formatCount(before)} before</> : null}
+        <span className="mt-1 block text-xs text-zs-dim">Per day. Each series is drawn on its own scale.</span>
+      </p>
+      <div className="mt-5 flex min-h-0 flex-1 flex-col">
+        <BarChart grow values={values} days={days} label={name} />
+      </div>
+      <div className="mt-5">
+        <StatTiles count={3} label={`${name}, last ${values.length} days`}>
+          <StatTile label="Peak day" value={formatCount(s.peak)} sub={s.peak > 0 && days[peakAt] ? dayLabel(days[peakAt]) : "—"} />
+          <StatTile label="Average" value={formatAverage(s.average)} sub="per day" />
+          <StatTile label="Latest" value={formatCount(values[latest])} sub={days[latest] ? dayLabel(days[latest]) : "—"} />
+        </StatTiles>
+      </div>
+    </Card>
+  );
+}
+
+/** Every service and how it is: a plain list in a card, the status as a pill on the right of each row. */
+/**
+ * One service's state in the list. Only a service that is down is a pill (tinted, so it is the first thing seen); a healthy
+ * one, or one that is not configured, is a dot and a word, so a list of seven reads as one exception, not seven badges.
+ */
+function StatusMark({ tone, label }: { tone: Tone; label: string }) {
+  if (tone === "err") return <Pill tone="err" className="zs-pill-alert">{label}</Pill>;
+  return (
+    <span className="inline-flex min-h-7 items-center gap-2 whitespace-nowrap text-[13px] text-zs-muted">
+      <Dot tone={tone} />
+      {label}
+    </span>
+  );
+}
+
+function SystemStatus({ d, overall }: { d: DashboardData; overall: ReturnType<typeof overallStatus> }) {
+  return (
+    <Card labelledBy="h-status" className="flex flex-col">
+      <CardHead id="h-status" title="System status" sub={`Checked live · ${formatRelative(d.generatedAt)}`} right={<Pill tone={overall.tone}>{overall.text}</Pill>} />
+      <ul aria-label="Services" className="mt-4 grid min-[1100px]:flex-1 min-[1100px]:auto-rows-fr">
+        {checkKeys(d.health.checks).map((k) => {
+          const h = nodeHealth(d.health.checks, k);
+          const raw = d.health.checks[k]?.detail;
+          // a detail that only repeats the status word adds nothing
+          const detail = raw && raw.trim().toLowerCase() !== h.label ? raw : null;
+          return (
+            <li key={k} className="flex items-center justify-between gap-3 border-t border-zs-line py-3 first:border-t-0 first:pt-0 min-[1100px]:py-2 min-[1100px]:first:pt-2">
+              <span className="min-w-0">
+                <span className="block text-sm text-zs-text">{checkName(k)}</span>
+                {detail ? <span className="mt-0.5 block text-xs leading-snug text-zs-muted">{detail}</span> : null}
+              </span>
+              <StatusMark tone={h.tone} label={h.label} />
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-auto pt-4"><TextLink href="/admin/platform">Platform ops →</TextLink></div>
+    </Card>
+  );
+}
+
 function Overview({ d, onRefresh }: { d: DashboardData; onRefresh: () => void }) {
+  const biz = d.business ?? null;
+  const windowFoot = (w: DashboardData["windows"]["users"]) => (
+    <><span className="max-[479px]:basis-full">{formatCount(w.cur)} new in 7 days</span><span aria-hidden="true" className="max-[479px]:hidden">·</span><span className="max-[479px]:hidden">{formatCount(w.prev)} before</span></>
+  );
+  const counted = (label: string, value: number, w: DashboardData["windows"]["users"]) => ({ label, value: formatCount(value), delta: <Delta w={w} />, foot: windowFoot(w) });
+  // the stat cards lead with the platform's own counts; money and subscriptions are on the Revenue screen
   const kpis = [
-    { label: "Organizations", value: d.counts.organizations, w: d.windows.organizations },
-    { label: "Users", value: d.counts.users, w: d.windows.users },
-    { label: "Scans", value: d.counts.scans, w: d.windows.scans },
-    { label: "Findings", value: d.counts.findings, w: d.windows.findings },
+    counted("Organizations", d.counts.organizations, d.windows.organizations),
+    counted("Users", d.counts.users, d.windows.users),
+    counted("Scans", d.counts.scans, d.windows.scans),
+    counted("Findings", d.counts.findings, d.windows.findings),
   ];
   const overall = overallStatus(d.health.status);
   const attention = needsAttention(d.health.checks);
+  // the services that need attention, grouped by what is wrong with them (down first, as needsAttention orders them)
+  const faults = attention.reduce<Array<{ status: string; tone: "err" | "warn"; names: string[] }>>((groups, a) => {
+    const group = groups.find((g) => g.status === a.status);
+    if (group) group.names.push(a.name);
+    else groups.push({ status: a.status, tone: a.tone, names: [a.name] });
+    return groups;
+  }, []);
 
   const sev = sortBy(d.findingsBySeverity, (r) => r.severity, SEVERITY_ORDER);
-  const sevMax = Math.max(0, ...sev.map((r) => r.count));
-  const scanSegs = sortBy(Object.entries(d.scansByStatus).map(([name, n]) => ({ name, n })), (r) => r.name, SCAN_ORDER)
-    .map((s) => ({ name: humanize(s.name), n: s.n, color: SCAN_COLORS[s.name] ?? NEUTRAL_BAR }));
-  const scans = sparkSummary(d.series14d.scans);
-  const findings = sparkSummary(d.series14d.findings);
+  const sevTotal = sev.reduce((sum, r) => sum + r.count, 0);
+  const critHigh = sev.filter((r) => r.severity === "CRITICAL" || r.severity === "HIGH").reduce((sum, r) => sum + r.count, 0);
+  const scanRows = sortBy(Object.entries(d.scansByStatus).map(([name, n]) => ({ name, n })), (r) => r.name, SCAN_ORDER);
+  const scanTotal = scanRows.reduce((sum, r) => sum + r.n, 0);
+  const failed = d.scansByStatus.FAILED ?? 0;
+  const share = (n: number, of: number) => (of > 0 ? (n / of) * 100 : 0);
+
+  const findings = (
+    <DonutCard
+      key="sev"
+      id="h-sev"
+      title="Findings by severity"
+      sub={sev.length > 0 ? `${formatCount(sevTotal)} findings in total` : undefined}
+      label="Findings by severity"
+      empty={<EmptyBlock title="No findings recorded yet" action={<Button onClick={onRefresh}>Check again</Button>} />}
+      segments={sev.map((r) => ({ name: humanize(r.severity), n: r.count, color: SEVERITY_COLORS[r.severity] ?? NEUTRAL_BAR }))}
+      tiles={sev.length > 0 ? (
+        <StatTiles count={1} label="Findings needing action">
+          <StatTile label="Critical and High" value={formatCount(critHigh)} sub={`${formatShare(critHigh, sevTotal)} of all findings`} color={SEVERITY_COLORS.CRITICAL} meter={share(critHigh, sevTotal)} />
+        </StatTiles>
+      ) : undefined}
+    />
+  );
+  const scans = (
+    <DonutCard
+      key="scan"
+      id="h-scan"
+      title="Scans by status"
+      sub={scanRows.length > 0 ? `${formatCount(scanTotal)} scans in total` : undefined}
+      label="Scans by status"
+      empty={<EmptyBlock title="No scans recorded yet" action={<Button onClick={onRefresh}>Check again</Button>} />}
+      segments={scanRows.map((r) => ({ name: humanize(r.name), n: r.n, color: SCAN_COLORS[r.name] ?? NEUTRAL_BAR }))}
+      tiles={scanRows.length > 0 ? (
+        <StatTiles count={1} label="Scans that failed">
+          <StatTile label="Failed" value={formatCount(failed)} sub={`${formatShare(failed, scanTotal)} of all scans`} color={SCAN_COLORS.FAILED} meter={share(failed, scanTotal)} />
+        </StatTiles>
+      ) : undefined}
+    />
+  );
+  // one grid for everything below the hero: organizations, users, scans and findings with the customer counts (an API that predates them has scans and findings only), the recent users last.
+  // Phone: one column. From 720 px: two across (two rows of two with the customer counts, one row without), the table the full row below them.
+  const donuts = biz
+    ? [<OrganizationsCard key="orgs" b={biz} total={d.counts.organizations} />, <UsersCard key="users" b={biz} total={d.counts.users} />, scans, findings]
+    : [scans, findings];
 
   return (
     <div className="grid gap-4">
       {attention.length > 0 ? (
-        <Callout tone={attention[0].tone} title={`${attention.length} ${attention.length === 1 ? "service needs" : "services need"} attention`}>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <p>
-              {attention.map((a, i) => (
-                <span key={a.key}>{i > 0 ? " · " : ""}{a.name}: <span className={toneText(a.tone)}>{a.status}</span></span>
-              ))}
-            </p>
-            <TextLink href="/admin/platform">Open Platform ops →</TextLink>
-          </div>
+        <Callout tone={attention[0].tone} title={`${attention.length} ${attention.length === 1 ? "service needs" : "services need"} attention`} action={<TextLink href="/admin/platform">Open Platform ops →</TextLink>}>
+          {faults.map((g, i) => (
+            <span key={g.status}>{i > 0 ? " · " : ""}<span className={cn("font-medium", toneText(g.tone))}>{g.names.length}</span> {g.status}</span>
+          ))}
         </Callout>
       ) : null}
 
       <KpiGrid count={4}>
         {kpis.map((k) => (
-          <Kpi key={k.label} label={k.label} value={formatCount(k.value)}
-            foot={<><Delta w={k.w} /><span>vs prior 7 days</span></>} />
+          <Kpi key={k.label} label={k.label} value={k.value} delta={k.delta} foot={k.foot} />
         ))}
       </KpiGrid>
 
-      <div className="flex flex-wrap items-stretch gap-4">
-        <Card labelledBy="h-topo" className="hidden flex-[2_1_600px] min-[480px]:block">
-          <CardHead id="h-topo" title="Platform topology" sub="Seven monitored services. The dot on each is its live health." right={<Src>GET /platform/dashboard · health.checks</Src>} />
-          <Topology checks={d.health.checks} />
-        </Card>
-
-        <Card labelledBy="h-status" className="flex flex-[1_1_280px] flex-col">
-          <CardHead id="h-status" title="System status" right={<Pill tone={overall.tone}>{overall.text}</Pill>} />
-          <StatusList checks={d.health.checks} />
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-4">
-            <p className="text-xs leading-relaxed tabular-nums text-zs-dim">Every service, checked live · {formatRelative(d.generatedAt)}</p>
-            <TextLink href="/admin/platform">Platform ops →</TextLink>
-          </div>
-        </Card>
+      <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1280px]:grid-cols-[minmax(0,1fr)_380px]">
+        <Activity d={d} />
+        <SystemStatus d={d} overall={overall} />
       </div>
 
-      <div className="flex flex-wrap items-stretch gap-4">
-        <Card labelledBy="h-activity" className="flex flex-[2_1_600px] flex-col">
-          <CardHead id="h-activity" title="Platform activity" sub="Scans and findings recorded per day, last 14 days, real rows only. Each series has its own scale." right={<Src>GET /platform/dashboard · series14d</Src>} />
-          <div className="mt-5 flex flex-[3_1_auto] flex-col">
-            <p className="mb-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs">
-              <span className="inline-flex items-center gap-2 font-medium text-zs-text"><i aria-hidden="true" className="inline-block size-2 rounded-sm bg-zs-accent" />Scans per day</span>
-              <span className="font-mono text-xs text-zs-dim">peak {formatCount(scans.peak)} · 14-day total {formatCount(scans.total)}</span>
-            </p>
-            <Sparkline grow values={d.series14d.scans} days={d.series14d.days} color="rgb(var(--zs-accent))" label="Scans" />
-          </div>
-          <div className="mt-6 flex flex-[2_1_auto] flex-col">
-            <p className="mb-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs">
-              <span className="inline-flex items-center gap-2 font-medium text-zs-text"><i aria-hidden="true" className="inline-block size-2 rounded-sm bg-zs-muted" />Findings per day</span>
-              <span className="font-mono text-xs text-zs-dim">peak {formatCount(findings.peak)} · 14-day total {formatCount(findings.total)}</span>
-            </p>
-            <Sparkline grow compact values={d.series14d.findings} days={d.series14d.days} color="rgb(var(--zs-muted))" label="Findings" />
-          </div>
+      <div className="grid gap-4 min-[720px]:grid-cols-2">
+        {donuts}
+        <Card padded={false} labelledBy="h-users" className="min-w-0 min-[720px]:col-span-2">
+          <CardHead className="p-5 pb-4" id="h-users" title="Recent users" right={<span className="text-sm text-zs-muted">{formatCount(d.counts.users)} total</span>} />
+          {d.recentUsers.length === 0 ? <div className="px-5 pb-5"><EmptyBlock title="No users yet" action={<Button onClick={onRefresh}>Check again</Button>} /></div> : (
+            <TableWrap label="Recent users" minWidth={760} compact>
+              <thead><tr><Th>User</Th><Th>Organization</Th><Th>Role</Th><Th>Status</Th><Th>Joined</Th><Th>Last sign-in</Th></tr></thead>
+              <tbody>
+                {d.recentUsers.map((u) => (
+                  <tr key={u.id}>
+                    <Td>
+                      <span className="block font-medium text-zs-text">{u.name}{u.isPlatformAdmin ? <Pill tone="accent" className="ml-2">Platform admin</Pill> : null}</span>
+                      <span className="block text-xs text-zs-muted">{u.email}</span>
+                    </Td>
+                    <Td>{u.organization ?? "—"}</Td>
+                    <Td>{u.role ? humanize(u.role) : "—"}</Td>
+                    <Td><Pill tone={u.status === "ACTIVE" ? "ok" : "neutral"}>{humanize(u.status)}</Pill></Td>
+                    <Td className="whitespace-nowrap">{formatDate(u.createdAt)}</Td>
+                    <Td className="whitespace-nowrap">{u.lastLoginAt ? formatRelative(u.lastLoginAt) : "never"}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+          )}
         </Card>
-
-        <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
-          <Card labelledBy="h-sev">
-            <CardHead id="h-sev" title="Findings by severity" right={<Src>findingsBySeverity</Src>} />
-            {sev.length === 0 ? <div className="mt-4"><EmptyBlock title="No findings recorded yet" action={<Button onClick={onRefresh}>Check again</Button>} /></div> : (
-              <ul className="mt-4 grid gap-4">
-                {sev.map((r) => <BarRow key={r.severity} label={humanize(r.severity)} value={r.count} max={sevMax} color={SEVERITY_COLORS[r.severity] ?? NEUTRAL_BAR} />)}
-              </ul>
-            )}
-          </Card>
-          <Card labelledBy="h-scan">
-            <CardHead id="h-scan" title="Scans by status" right={<Src>scansByStatus</Src>} />
-            {scanSegs.length === 0 ? <div className="mt-4"><EmptyBlock title="No scans recorded yet" action={<Button onClick={onRefresh}>Check again</Button>} /></div> : <StackBar segments={scanSegs} />}
-          </Card>
-        </div>
       </div>
-
-      <Card padded={false} labelledBy="h-users">
-        <CardHead className="p-5 pb-4" id="h-users" title="Recent users" right={<><Src>recentUsers</Src><span className="text-xs text-zs-dim">{formatCount(d.counts.users)} total</span></>} />
-        {d.recentUsers.length === 0 ? <div className="px-5 pb-5"><EmptyBlock title="No users yet" action={<Button onClick={onRefresh}>Check again</Button>} /></div> : (
-          <TableWrap label="Recent users" minWidth={760}>
-            <thead><tr><Th>User</Th><Th>Organization</Th><Th>Role</Th><Th>Status</Th><Th>Joined</Th><Th>Last sign-in</Th></tr></thead>
-            <tbody>
-              {d.recentUsers.map((u) => (
-                <tr key={u.id}>
-                  <Td>
-                    <span className="block font-medium text-zs-text">{u.name}{u.isPlatformAdmin ? <Pill tone="accent" className="ml-2">Platform admin</Pill> : null}</span>
-                    <span className="block text-xs text-zs-dim">{u.email}</span>
-                  </Td>
-                  <Td>{u.organization ?? "—"}</Td>
-                  <Td>{u.role ? humanize(u.role) : "—"}</Td>
-                  <Td><Pill tone={u.status === "ACTIVE" ? "ok" : "neutral"}>{humanize(u.status)}</Pill></Td>
-                  <Td>{formatDate(u.createdAt)}</Td>
-                  <Td>{u.lastLoginAt ? formatRelative(u.lastLoginAt) : "never"}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </TableWrap>
-        )}
-      </Card>
     </div>
   );
 }

@@ -1,0 +1,431 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useAuth } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+import {
+  ArrowLeftIcon, BuildingIcon, CloseIcon, CoinIcon, DatabaseIcon, GridIcon, LayersIcon, LogoutIcon, MenuIcon, PulseIcon, SearchIcon, ShieldCheckIcon, TicketIcon,
+  type IconProps,
+} from "./icons";
+import { useAdminData, type LoadState } from "./use-admin-data";
+
+/**
+ * The admin plane's own frame: from 1024 px a slim rail of icons floating at the left (each one shows its name when
+ * pointed at or focused; on a touch screen, where nothing is pointed at, the names sit under the icons), below that a top bar with a menu. Nothing in the frame is pinned: the rail and the bar scroll away with the page. It
+ * replaces the console's chrome on /admin (components/Shell.tsx steps aside there), so the plane has one menu, not two.
+ *
+ * Eight screens in three groups (Operations, Revenue, Support); Organizations and Plans & licenses sit under Revenue.
+ * Queues and Workers share one screen (two tabs); the old /admin/platform/workers URL keeps working and opens on the Workers tab, so it lights the same menu item.
+ *
+ * The menu is a plain list of links (a disclosure, not a dialog): it opens under the top bar in place of the page, closes on Escape (focus
+ * returns to the button), on choosing a screen and when the window grows past the breakpoint.
+ *
+ * "Jump to a screen" is a search over those eight screens (their names, their group and the words their cards use), in
+ * the top row of a wide screen and at the top of the phone menu. It finds nothing but screens: no data is searched.
+ */
+/** `words` are the other names a screen answers to in the search, taken from what its cards and tabs say. */
+type Screen = { href: string; label: string; words: string; icon: (props: IconProps) => JSX.Element; match: (path: string) => boolean };
+
+const GROUPS: Array<{ label: string; screens: Screen[] }> = [
+  {
+    label: "Operations",
+    screens: [
+      { href: "/admin", label: "Overview", words: "dashboard home scans findings severity activity users", icon: GridIcon, match: (p) => p === "/admin" },
+      { href: "/admin/platform", label: "Platform ops", words: "platform status release deployment production configuration operator actions maintenance slo health storage", icon: PulseIcon, match: (p) => p === "/admin/platform" },
+      { href: "/admin/platform/queues", label: "Queues & workers", words: "queues workers jobs failed retry backlog heartbeat", icon: LayersIcon, match: (p) => p.startsWith("/admin/platform/queues") || p.startsWith("/admin/platform/workers") },
+      { href: "/admin/platform/backups", label: "Backups", words: "backup restore recovery database dump", icon: DatabaseIcon, match: (p) => p.startsWith("/admin/platform/backups") },
+    ],
+  },
+  {
+    label: "Revenue",
+    screens: [
+      { href: "/admin/revenue", label: "Revenue overview", words: "revenue money invoices paid outstanding subscriptions mrr income billing monthly plan types organizations currency business", icon: CoinIcon, match: (p) => p.startsWith("/admin/revenue") },
+      { href: "/admin/organizations", label: "Organizations", words: "customers tenants companies lifecycle suspend legal hold users", icon: BuildingIcon, match: (p) => p.startsWith("/admin/organizations") },
+      { href: "/admin/product", label: "Plans & licenses", words: "plans licenses subscriptions trials billing usage quotas features entitlements", icon: TicketIcon, match: (p) => p.startsWith("/admin/product") },
+    ],
+  },
+  {
+    label: "Support",
+    screens: [
+      { href: "/admin/support", label: "Support & audit", words: "support sessions audit access approval window customers", icon: ShieldCheckIcon, match: (p) => p.startsWith("/admin/support") },
+    ],
+  },
+];
+
+/** A row of the phone menu. The screen you are on is the white pill, as the rail's lit tile is on a wide screen. */
+const ITEM = "zs-navlink flex min-h-11 items-center gap-3 rounded-lg px-4 text-sm transition-colors duration-150 ease-out motion-reduce:transition-none";
+const ITEM_ON = "bg-zs-text font-medium text-zs-on-accent shadow-sm";
+const ITEM_OFF = "text-zs-muted hover:bg-zs-inset hover:text-zs-text";
+
+/** A tile of the rail: 44 px square, round-cornered; the current screen is lit white (black in light mode). */
+const TILE = "zs-navlink group relative flex size-11 flex-none items-center justify-center rounded-lg transition-colors duration-150 ease-out motion-reduce:transition-none";
+const TILE_ON = "bg-zs-text text-zs-on-accent shadow-sm";
+const TILE_OFF = "text-zs-dim hover:bg-zs-inset hover:text-zs-text";
+
+/**
+ * The name of a rail tile, shown beside it while it is pointed at or has keyboard focus. It repeats the tile's
+ * accessible name (the visually hidden label), so it is hidden from assistive tech.
+ */
+function Tip({ children }: { children: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="zs-tip pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-zs-line bg-zs-inset px-3 py-1.5 text-xs font-medium text-zs-text opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+    >
+      {children}
+    </span>
+  );
+}
+
+function Rail({ path, onLogout }: { path: string; onLogout: () => void }) {
+  return (
+    <aside className="zs-card zs-rail relative z-30 flex w-[76px] flex-col items-center rounded-xl border border-zs-line bg-zs-panel py-4">
+      <img src="/zerosweep-logo.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+      <nav aria-label="Admin sections" className="mt-6 flex flex-col items-center gap-3">
+        {GROUPS.map((group, i) => (
+          <div key={group.label} className="flex flex-col items-center gap-3">
+            {i > 0 ? <span aria-hidden="true" className="h-px w-6 bg-zs-line" /> : null}
+            <ul aria-label={group.label} className="grid gap-1.5">
+              {group.screens.map((s) => {
+                const Icon = s.icon;
+                return (
+                  <li key={s.href}>
+                    <Link href={s.href} aria-current={s.match(path) ? "page" : undefined} className={cn(TILE, s.match(path) ? TILE_ON : TILE_OFF)}>
+                      <Icon className="size-5" />
+                      <span className="sr-only zs-rail-label">{s.label}</span>
+                      <Tip>{s.label}</Tip>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      <span aria-hidden="true" className="mt-3 h-px w-6 bg-zs-line" />
+      <div className="mt-3 grid gap-1.5">
+        <Link href="/" className={cn(TILE, TILE_OFF)}>
+          <ArrowLeftIcon className="size-5" />
+          <span className="sr-only zs-rail-label">Back to console</span>
+          <Tip>Back to console</Tip>
+        </Link>
+        <button type="button" onClick={onLogout} className={cn(TILE, TILE_OFF)}>
+          <LogoutIcon className="size-5" />
+          <span className="sr-only zs-rail-label">Sign out</span>
+          <Tip>Sign out</Tip>
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+/** The phone menu's list: every screen with its icon and name, in its two groups. */
+function Sections({ path }: { path: string }) {
+  return (
+    <nav aria-label="Admin sections" className="grid gap-5">
+      {GROUPS.map((group) => (
+        <div key={group.label}>
+          <p className="px-4 pb-1.5 text-xs font-medium text-zs-dim">{group.label}</p>
+          <ul aria-label={group.label} className="grid gap-1">
+            {group.screens.map((s) => {
+              const active = s.match(path);
+              const Icon = s.icon;
+              return (
+                <li key={s.href}>
+                  <Link href={s.href} aria-current={active ? "page" : undefined} className={cn(ITEM, active ? ITEM_ON : ITEM_OFF)}>
+                    <Icon className={cn("size-[18px] flex-none", !active && "text-zs-dim")} />
+                    {s.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+type Hit = { group: string; screen: Screen };
+const ALL: Hit[] = GROUPS.flatMap((g) => g.screens.map((screen) => ({ group: g.label, screen })));
+
+/** The screens that answer to every word typed (any part of a name, its group or its other words), name matches first. */
+function find(query: string): Hit[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return ALL;
+  const ranked: Array<{ hit: Hit; rank: number }> = [];
+  for (const hit of ALL) {
+    const name = hit.screen.label.toLowerCase();
+    const hay = `${name} ${hit.group.toLowerCase()} ${hit.screen.words}`;
+    if (!words.every((w) => hay.includes(w))) continue;
+    ranked.push({ hit, rank: words.every((w) => name.startsWith(w) || name.includes(` ${w}`)) ? 0 : words.every((w) => name.includes(w)) ? 1 : 2 });
+  }
+  return ranked.sort((a, b) => a.rank - b.rank).map((r) => r.hit);
+}
+
+/**
+ * Jump to a screen: a round search field with a list of matching screens under it (the combobox pattern: the field keeps
+ * focus, arrow keys move through the list, Enter opens the highlighted screen, Escape closes the list and then clears
+ * the field). On a wide screen the list opens as soon as the field is focused, so it doubles as a named index of the
+ * icon rail; in the phone menu, where the screens are already listed, it opens once something is typed and its results
+ * take the place of that list.
+ */
+function ScreenSearch({ variant, onOpenChange }: { variant: "bar" | "menu"; onOpenChange?: (open: boolean) => void }) {
+  const router = useRouter();
+  const id = useId();
+  const listId = `${id}-list`;
+  const box = useRef<HTMLDivElement | null>(null);
+  const field = useRef<HTMLInputElement | null>(null);
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const hits = find(q);
+  const optionId = (i: number) => `${id}-opt-${i}`;
+
+  // the phone menu hides its own list of screens while the results are showing, and shows it again afterwards
+  useEffect(() => { onOpenChange?.(open); }, [open, onOpenChange]);
+  useEffect(() => () => onOpenChange?.(false), [onOpenChange]);
+
+  const go = (href: string) => {
+    setOpen(false);
+    setQ("");
+    setActive(0);
+    field.current?.blur();
+    router.push(href);
+  };
+
+  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setQ(e.target.value);
+    setActive(0);
+    setOpen(variant === "bar" || e.target.value.trim() !== "");
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) { setOpen(true); return; }
+      if (hits.length > 0) setActive((i) => (i + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length);
+    } else if (e.key === "Enter") {
+      const hit = open ? hits[active] : undefined;
+      if (hit) { e.preventDefault(); go(hit.screen.href); }
+    } else if (e.key === "Escape") {
+      if (open) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+      else if (q) { e.preventDefault(); e.stopPropagation(); setQ(""); }
+    }
+  };
+
+  const onBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
+    if (!box.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+  };
+
+  return (
+    <div ref={box} onBlur={onBlur} className="relative w-full">
+      <div className="relative">
+        <SearchIcon aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 z-10 size-[18px] -translate-y-1/2 text-zs-dim" />
+        <input
+          ref={field}
+          type="text"
+          role="combobox"
+          aria-label="Jump to a screen"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={open && hits[active] ? optionId(active) : undefined}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="Jump to a screen"
+          value={q}
+          onChange={onChange}
+          onKeyDown={onKeyDown}
+          onFocus={() => { if (variant === "bar") setOpen(true); }}
+          className="h-11 w-full rounded-full border border-zs-ctl bg-zs-panel zs-glass-fill pl-11 pr-4 text-sm text-zs-text shadow-sm placeholder:text-zs-dim focus:border-zs-accent-t [@media(pointer:coarse)]:text-base"
+        />
+      </div>
+      <p role="status" className="sr-only">{open ? (hits.length > 0 ? `${hits.length} ${hits.length === 1 ? "screen" : "screens"}` : "No screen matches") : ""}</p>
+      {open ? (
+        <div className={cn("zs-glass-pop mt-2 overflow-y-auto rounded-xl border border-zs-line bg-zs-inset p-1.5 shadow-lg", variant === "bar" && "absolute inset-x-0 top-full z-40 max-h-96")}>
+          {hits.length > 0 ? (
+            <ul id={listId} role="listbox" aria-label="Screens" className="grid gap-0.5">
+              {hits.map((h, i) => {
+                const Icon = h.screen.icon;
+                return (
+                  <li
+                    key={h.screen.href}
+                    id={optionId(i)}
+                    role="option"
+                    aria-selected={i === active}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => go(h.screen.href)}
+                    className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm", i === active ? "bg-zs-hover text-zs-text" : "text-zs-muted")}
+                  >
+                    <Icon className="size-[18px] flex-none text-zs-dim" />
+                    <span className="min-w-0 flex-1 truncate">{h.screen.label}</span>
+                    <span className="flex-none text-xs text-zs-dim">{h.group}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p id={listId} className="px-3 py-3 text-sm text-zs-muted">No screen matches “{q.trim()}”. Try a word from the screen, such as backup, billing or queue.</p>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type Me = LoadState<{ name?: string; email?: string }>;
+
+/** Who is signed in, from /auth/me (loaded once by the shell): the name, the email and initials for the round avatar. */
+function whoIs(me: Me) {
+  const who = me.status === "ready" ? me.data : null;
+  const name = who?.name || who?.email || (me.status === "loading" ? "Loading…" : "Signed in");
+  const email = who?.name ? who.email : undefined;
+  const initials = who ? (who.name || who.email || "").split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase() : "";
+  return { name, email, initials };
+}
+
+function Avatar({ initials }: { initials: string }) {
+  return <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-full bg-zs-inset text-xs font-semibold text-zs-text">{initials || "·"}</span>;
+}
+
+/** The signed-in account as a round-ended pill at the top right of a wide screen. */
+function AccountPill({ me }: { me: Me }) {
+  const { name, email, initials } = whoIs(me);
+  return (
+    <div className="flex min-w-0 max-w-[280px] items-center gap-3 rounded-full border border-zs-line bg-zs-panel zs-glass py-1.5 pl-1.5 pr-5">
+      <Avatar initials={initials} />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium leading-tight text-zs-text" title={name}>{name}</span>
+        {email ? <span className="mt-0.5 block truncate text-xs leading-tight text-zs-dim" title={email}>{email}</span> : null}
+      </span>
+    </div>
+  );
+}
+
+/** In the phone menu: the way back to the console, and the account with its sign-out button. */
+function Account({ me, onLogout }: { me: Me; onLogout: () => void }) {
+  const { name, email, initials } = whoIs(me);
+  return (
+    <div className="grid gap-2 border-t border-zs-line p-3">
+      <Link href="/" className={cn(ITEM, ITEM_OFF)}>
+        <ArrowLeftIcon className="size-[18px] flex-none text-zs-dim" />
+        Back to console
+      </Link>
+      <div className="flex items-center gap-2 rounded-lg border border-zs-line bg-zs-panel zs-glass p-2">
+        <Avatar initials={initials} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium leading-tight text-zs-text" title={name}>{name}</span>
+          {email ? <span className="mt-0.5 block truncate text-xs leading-tight text-zs-dim" title={email}>{email}</span> : null}
+        </span>
+        <button
+          type="button"
+          onClick={onLogout}
+          aria-label="Sign out"
+          title="Sign out"
+          className="inline-flex size-10 flex-none items-center justify-center rounded-full text-zs-muted transition-colors duration-150 ease-out hover:bg-zs-hover hover:text-zs-text motion-reduce:transition-none [@media(pointer:coarse)]:size-11"
+        >
+          <LogoutIcon className="size-[18px]" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function AdminShell({ children }: { children: ReactNode }) {
+  const path = usePathname() ?? "";
+  const { logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const panelId = useId();
+  const me = useAdminData<{ name?: string; email?: string }>("/auth/me").state;
+  const here = GROUPS.flatMap((g) => g.screens.map((s) => ({ group: g.label, screen: s }))).find((x) => x.screen.match(path));
+  const current = here?.screen.label ?? "Admin";
+
+  // choosing a screen closes the menu
+  useEffect(() => { setOpen(false); }, [path]);
+
+  // an open menu: Escape closes it and hands focus back to its button; the page is out of the way while it is open (the menu is part of the page, not laid over it)
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    window.scrollTo(0, 0);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // growing past the breakpoint swaps the menu for the rail, so an open menu is closed rather than left behind
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const close = () => { if (wide.matches) setOpen(false); };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
+
+  return (
+    <div className="zs-admin min-h-screen text-pretty lg:flex">
+      <a
+        href="#zs-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-zs-text focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-zs-on-accent"
+      >
+        Skip to content
+      </a>
+
+      <div className="hidden flex-none p-3 pr-0 lg:block">
+        <Rail path={path} onLogout={() => logout()} />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <header className="flex h-14 items-center gap-3 px-4 md:px-8 lg:hidden">
+          <img src="/zerosweep-logo.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg object-cover" />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-zs-text">
+            ZeroSweep <span className="font-normal text-zs-dim">Admin</span>
+          </span>
+          <button
+            ref={button}
+            type="button"
+            aria-label="Admin menu"
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            onClick={() => setOpen((o) => !o)}
+            className="inline-flex size-10 flex-none items-center justify-center rounded-full border border-[rgb(var(--zs-btn-line))] text-zs-text transition-colors duration-150 ease-out hover:bg-zs-hover motion-reduce:transition-none [@media(pointer:coarse)]:size-11"
+          >
+            {open ? <CloseIcon className="size-5" /> : <MenuIcon className="size-5" />}
+          </button>
+        </header>
+
+        {open ? (
+          <div id={panelId} className="flex min-h-[calc(100dvh-3.5rem)] flex-col bg-zs-deep lg:hidden">
+            <div className="flex-1 px-3 pb-4 pt-2">
+              <div className="mb-5"><ScreenSearch variant="menu" onOpenChange={setSearching} /></div>
+              {searching ? null : <Sections path={path} />}
+            </div>
+            <Account me={me} onLogout={() => logout()} />
+          </div>
+        ) : null}
+
+        <div className={cn("mx-auto w-full max-w-[1360px] px-4 pb-6 pt-3 md:px-8 md:pb-8 lg:pb-10 lg:pt-5", open && "max-[1023px]:hidden")}>
+          <div className="mb-6 hidden items-center gap-4 lg:flex">
+            <p className="min-w-0 flex-1 truncate text-sm text-zs-muted">
+              {here ? <>{here.group}<span aria-hidden="true" className="mx-2 text-zs-dim">/</span></> : null}
+              <span className="font-medium text-zs-text">{current}</span>
+            </p>
+            <div className="min-w-[200px] flex-[0_1_320px]"><ScreenSearch variant="bar" /></div>
+            <AccountPill me={me} />
+          </div>
+          <main id="zs-main" tabIndex={-1}>
+            {children}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

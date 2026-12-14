@@ -3,6 +3,7 @@ import { CurrentUser, type RequestUser } from "../../common/decorators/auth.deco
 import { AdminDashboardService } from "./admin-dashboard.service";
 import { PlatformControlService } from "./platform-control.service";
 import { PlatformOverviewService } from "./platform-overview.service";
+import { RevenueService } from "./revenue.service";
 import { BackupService } from "./backup.service";
 import { ProductionConfigurationService } from "./production-config.service";
 import { requirePlatformPermission } from "./permissions";
@@ -18,6 +19,7 @@ import { requirePlatformPermission } from "./permissions";
 export class PlatformController {
   constructor(
     private readonly dashboardSvc: AdminDashboardService,
+    private readonly revenueSvc: RevenueService,
     private readonly overviewSvc: PlatformOverviewService,
     private readonly control: PlatformControlService,
     private readonly backups: BackupService,
@@ -27,6 +29,11 @@ export class PlatformController {
   @Get("dashboard")
   dashboard(@CurrentUser() user: RequestUser) {
     return this.dashboardSvc.dashboard(user);
+  }
+
+  @Get("revenue")
+  revenue(@CurrentUser() user: RequestUser) {
+    return this.revenueSvc.revenue(user);
   }
 
   @Get("overview")

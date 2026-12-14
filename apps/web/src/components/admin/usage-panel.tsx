@@ -5,7 +5,7 @@ import { AuditNote, OrgCell, OrgSelect } from "./commercial-bits";
 import { LIST_CAP, orgLabel, type CommercialData } from "./commercial-data";
 import { ENFORCED_QUOTAS, QUOTA_DIMENSIONS } from "./commercial-info";
 import { formatBytes, formatCount, formatDateUtc } from "./format";
-import { Button, Callout, Card, CardHead, Field, Mono, Select, Src, TableWrap, Td, TextArea, TextInput, Th } from "./primitives";
+import { Button, Callout, Card, CardHead, Field, Mono, Select, TableWrap, Td, TextArea, TextInput, Th } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { UsageRow } from "./types";
 import { postJson, useAction, useAdminData } from "./use-admin-data";
@@ -41,7 +41,7 @@ function UsageCard({ data }: { data: CommercialData }) {
         id="h-usage"
         title="Usage by billing period"
         sub="Metered counts per organization, summed over each billing period."
-        right={<><Src>GET /platform/usage</Src><Button variant="ghost" onClick={usage.reload} disabled={usage.state.status === "loading"}>Refresh</Button></>}
+        right={<Button variant="ghost" onClick={usage.reload} disabled={usage.state.status === "loading"}>Refresh</Button>}
       />
       <Section state={usage.state} bare inset onRetry={usage.reload} loading={<Skeleton className="h-[240px]" />}>
         {({ items }) => {
@@ -164,7 +164,6 @@ function QuotaOverrideCard({ data }: { data: CommercialData }) {
         id="h-override"
         title="Quota override"
         sub="Replace one organization’s limit for one dimension, for support cases and contract exceptions."
-        right={<Src>POST /platform/quota-overrides</Src>}
       />
       <form onSubmit={submit} aria-label="Quota override" noValidate className="mt-4 grid gap-4">
         {notice ? <Callout tone="ok">{notice}</Callout> : null}
@@ -224,7 +223,7 @@ function ResolutionCard() {
   return (
     <Card labelledBy="h-resolution">
       <CardHead id="h-resolution" title="How a limit resolves" sub="First match wins, top to bottom." />
-      <ol className="mt-3 grid gap-3 text-[13px]">
+      <ol className="mt-3 grid gap-3 text-sm">
         {steps.map(([title, text], i) => (
           <li key={title} className="flex gap-3">
             <span aria-hidden="true" className="mt-0.5 grid size-5 flex-none place-items-center rounded-full border border-zs-line text-xs text-zs-dim">{i + 1}</span>

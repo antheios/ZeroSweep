@@ -64,12 +64,12 @@ export function CommercialScreen({ initialTab = "plans" }: { initialTab?: Commer
           <KpiGrid count={5}>
             <Kpi
               label="Release"
-              value={rel ? <span className="break-all text-[20px] min-[480px]:text-[24px]">{rel.version}</span> : dash}
+              value={rel ? <span className="break-all text-xl min-[480px]:text-2xl">{rel.version}</span> : dash}
               foot={rel ? <span>{modeLabel(rel.productMode)} mode</span> : null}
             />
             <Kpi
               label="Billing"
-              value={rel ? <span className="text-[20px] min-[480px]:text-[24px]">{billingLabel(rel.billing.status)}</span> : dash}
+              value={rel ? <span className="text-xl min-[480px]:text-2xl">{billingLabel(rel.billing.status)}</span> : dash}
               foot={rel ? <span>{rel.billing.provider ? `Provider: ${humanize(rel.billing.provider)}` : "No provider"}</span> : null}
             />
             <Kpi

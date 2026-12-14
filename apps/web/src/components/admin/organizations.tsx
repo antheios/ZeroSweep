@@ -82,7 +82,6 @@ export function OrganizationsScreen() {
               id="h-orgs"
               title="Organizations"
               sub={selected ? undefined : "Select a row to see its lifecycle and the actions available."}
-              right={<Src>GET /platform/organizations</Src>}
             />
             <div className="flex flex-wrap items-center gap-3 px-5 pb-4">
               <div role="group" aria-label="Filter organizations by state" className="flex flex-wrap gap-2">
@@ -210,7 +209,7 @@ function DetailBody({ o, onClose, reload }: { o: OrgDetail; onClose: () => void;
         id="h-org"
         title={o.name}
         sub={<><Mono>{o.slug}</Mono> · id <Mono title={o.id}>{shortId(o.id)}…</Mono></>}
-        right={<><Src>GET /platform/organizations/:id</Src><Button variant="ghost" onClick={onClose}>Close</Button></>}
+        right={<Button variant="ghost" onClick={onClose}>Close</Button>}
       />
       <div className="mt-4 flex flex-wrap gap-2">
         <Pill tone={lifecycleTone(life)}>{humanize(life)}</Pill>
@@ -218,7 +217,7 @@ function DetailBody({ o, onClose, reload }: { o: OrgDetail; onClose: () => void;
         {o.isDemo ? <Pill>Demo</Pill> : null}
       </div>
 
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-[13px]">
+      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-sm">
         <dt className="text-zs-dim">Account status</dt><dd className="text-right text-zs-text">{humanize(o.status)}</dd>
         <dt className="text-zs-dim">Plan</dt>
         <dd className="text-right text-zs-text">{o.plan ? <Mono>{`${o.plan.code ?? "—"} · ${o.plan.status}`}</Mono> : "—"}</dd>
@@ -237,7 +236,7 @@ function DetailBody({ o, onClose, reload }: { o: OrgDetail; onClose: () => void;
       </dl>
 
       <div className="mt-5 border-t border-zs-line2 pt-4">
-        <h3 className="text-[13px] font-medium text-zs-text text-balance">Lifecycle</h3>
+        <h3 className="text-sm font-medium text-zs-text text-balance">Lifecycle</h3>
         <p className="mt-1 text-xs text-zs-dim">The current state is filled. Outlined states are the ones this organization can move to.</p>
         <ol aria-label="Lifecycle states" className="mt-3 flex flex-wrap gap-2">
           {LIFECYCLE_STATES.map((s) => {
@@ -247,7 +246,7 @@ function DetailBody({ o, onClose, reload }: { o: OrgDetail; onClose: () => void;
               <li
                 key={s}
                 className={cn(
-                  "rounded-md border px-3 py-1 text-xs font-medium",
+                  "rounded-full border px-3 py-1 text-xs font-medium",
                   current ? "border-zs-accent bg-zs-accent text-zs-on-accent" : next ? "border-zs-ctl text-zs-text" : "border-zs-line2 text-zs-dim",
                 )}
               >
@@ -272,7 +271,7 @@ function DetailBody({ o, onClose, reload }: { o: OrgDetail; onClose: () => void;
       </div>
 
       <div className="mt-5 border-t border-zs-line2 pt-4">
-        <h3 className="text-[13px] font-medium text-zs-text text-balance">Operator actions</h3>
+        <h3 className="text-sm font-medium text-zs-text text-balance">Operator actions</h3>
         <p className="mt-1 text-xs text-zs-dim">Platform administrators only. Every action is audited.</p>
         {action.notice ? <Callout tone="ok" className="mt-3">{action.notice}</Callout> : null}
         {action.error && pending === null ? <Callout tone="err" className="mt-3">{action.error}</Callout> : null}

@@ -3,25 +3,27 @@
 import Link from "next/link";
 import {
   createContext, useContext, useEffect, useId, useRef,
-  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
+  type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatRelative } from "./format";
+import { ArrowUpRightIcon } from "./icons";
 import { EdgeFade, useScrollEdges } from "./scroll-x";
 
 /**
- * Admin plane building blocks (graphite skin with one teal accent, tokens in
- * app/admin/admin.css). Status is never colour alone: every Dot/Pill sits
- * next to, or contains, a text label.
+ * Admin plane building blocks: round cards with a hairline border and a lit top edge, raised tiles on them, pill-shaped
+ * controls (the pressed one white), status pills with a coloured dot, white primary buttons, one accent (tokens in
+ * app/admin/admin.css). Status is never colour alone: every Dot/Pill sits next to, or contains, a text label.
  */
 
 export type Tone = "ok" | "warn" | "err" | "info" | "accent" | "neutral";
 
+/** A pill's word is plain text; the status colour is the dot beside it (the accent tone has no dot and is the colour itself). */
 const PILL: Record<Tone, string> = {
-  ok: "text-zs-muted",
-  warn: "text-zs-warn",
-  err: "text-zs-err-t",
-  info: "text-zs-muted",
+  ok: "text-zs-text",
+  warn: "text-zs-text",
+  err: "text-zs-text",
+  info: "text-zs-text",
   accent: "text-zs-accent-t",
   neutral: "text-zs-muted",
 };
@@ -33,12 +35,12 @@ const TEXT: Record<Tone, string> = {
 };
 export const toneText = (tone: Tone): string => TEXT[tone];
 
-/** A status tag: a raised surface, a dot in the status colour and the label. The accent tone is a plain label (no dot). */
+/** A status badge: a round chip with a dot in the status colour and the label. The accent tone is a plain label (no dot). */
 export function Pill({ tone = "neutral", dot, children, className }: { tone?: Tone; dot?: boolean; children: ReactNode; className?: string }) {
   const showDot = dot ?? tone !== "accent";
   return (
-    <span className={cn("inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap rounded-md bg-zs-inset px-2 text-xs font-medium", PILL[tone], className)}>
-      {showDot ? <Dot tone={tone} className="size-1.5" /> : null}
+    <span className={cn("inline-flex min-h-7 items-center gap-2 whitespace-nowrap rounded-full bg-zs-hover px-3 text-[13px]", PILL[tone], className)}>
+      {showDot ? <Dot tone={tone} className="size-2" /> : null}
       {children}
     </span>
   );
@@ -47,7 +49,7 @@ export function Pill({ tone = "neutral", dot, children, className }: { tone?: To
 /** A toggle chip: the selected one steps up a surface and takes a visible hairline; the rest stay flat. */
 export const chipClass = (selected: boolean, extra = ""): string =>
   cn(
-    "inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-[13px] transition-colors duration-150 ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+    "inline-flex min-h-9 items-center gap-2 rounded-full border px-4 text-sm transition-colors duration-150 ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
     selected ? "border-zs-ctl bg-zs-hover font-medium text-zs-text" : "border-zs-line bg-zs-inset text-zs-muted hover:bg-zs-hover hover:text-zs-text",
     extra,
   );
@@ -57,41 +59,59 @@ export function Dot({ tone = "neutral", className }: { tone?: Tone; className?: 
 }
 
 export function Card({
-  children, className, highlight = false, padded = true, labelledBy,
-}: { children: ReactNode; className?: string; highlight?: boolean; padded?: boolean; labelledBy?: string }) {
+  children, className, highlight = false, padded = true, labelledBy, id,
+}: { children: ReactNode; className?: string; highlight?: boolean; padded?: boolean; labelledBy?: string; id?: string }) {
   return (
     <section
+      id={id}
       aria-labelledby={labelledBy}
-      className={cn("relative min-w-0 rounded-xl border bg-zs-panel", highlight ? "border-zs-ctl" : "border-zs-line", padded && "p-5", className)}
+      className={cn("zs-card relative min-w-0 rounded-xl border bg-zs-panel", highlight ? "border-zs-ctl" : "border-zs-line", padded && "p-5", className)}
     >
       {children}
     </section>
   );
 }
 
-export function CardHead({ title, sub, right, id, className }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; id?: string; className?: string }) {
+/**
+ * `level` is the heading level of the title: 2 by default; 3 for a card that sits under a SectionLabel (which is the h2).
+ */
+export function CardHead({ title, sub, right, id, className, level = 2 }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; id?: string; className?: string; level?: 2 | 3 }) {
+  const Heading = level === 3 ? "h3" : "h2";
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2", className)}>
       <div className="min-w-0">
-        <h2 id={id} tabIndex={id ? -1 : undefined} className="text-[15px] font-medium leading-snug text-zs-text text-balance">{title}</h2>
-        {sub ? <p className="mt-1 text-xs leading-relaxed text-zs-dim">{sub}</p> : null}
+        <Heading id={id} tabIndex={id ? -1 : undefined} className="text-lg font-normal leading-snug tracking-[-0.01em] text-zs-text text-balance">{title}</Heading>
+        {sub ? <p className="mt-1 text-sm leading-relaxed text-zs-muted">{sub}</p> : null}
       </div>
+      {right ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{right}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * Names a group of cards on a page ("Business", "Platform"). Small, upper-case and quiet on purpose: it sorts the page
+ * into a few parts without competing with the page title above it or the card titles under it.
+ */
+export function SectionLabel({ children, id, right }: { children: ReactNode; id?: string; right?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zs-line pb-2">
+      <h2 id={id} tabIndex={id ? -1 : undefined} className="text-xs font-medium uppercase tracking-[0.12em] text-zs-muted">{children}</h2>
       {right ? <div className="flex flex-wrap items-center gap-2">{right}</div> : null}
     </div>
   );
 }
 
-/** The endpoint a card reads from — every number on these screens is traceable. Quiet mono text, not a chip. */
+/** An audit code or other identifier inside a sentence, set as inline code. */
 export function Src({ children }: { children: ReactNode }) {
-  return <span className="inline-flex max-w-full items-center break-all font-mono text-xs leading-snug text-zs-dim">{children}</span>;
+  return <span className="inline-flex max-w-full items-center break-all rounded-md bg-zs-inset px-1.5 py-px font-mono text-xs leading-snug text-zs-muted">{children}</span>;
 }
 
 export function PageTitle({ title, lead, actions }: { title: string; lead?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[28px] font-medium leading-tight tracking-[-0.01em] text-zs-text text-balance">{title}</h1>
-        {lead ? <p className="mt-2 max-w-[640px] text-[13px] leading-relaxed text-zs-muted">{lead}</p> : null}
+        <h1 className="text-[26px] font-normal leading-tight tracking-[-0.02em] text-zs-text text-balance md:text-[30px]">{title}</h1>
+        {lead ? <p className="mt-1.5 max-w-[640px] text-sm leading-relaxed text-zs-muted">{lead}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -102,38 +122,108 @@ export function PageTitle({ title, lead, actions }: { title: string; lead?: Reac
  * The row of stat cards. Columns follow the card count so a row never ends in an orphan: four cards are 4 across
  * on a laptop and 2 x 2 below that, phones included; three are 3 across or stacked; five are 5 across or 2 across with the
  * last card spanning, so no row ends in a gap.
- * (The breakpoints are viewport widths because the page's sidebar takes a fixed share of them.)
+ * (The breakpoints are viewport widths because the page's sidebar takes a fixed share of them: 240 px from 1024 px up.)
  */
 const KPI_COLS = {
-  3: "grid-cols-1 min-[960px]:grid-cols-3",
-  4: "grid-cols-2 min-[1190px]:grid-cols-4",
-  5: "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2 min-[1240px]:grid-cols-5 min-[1240px]:[&>:last-child:nth-child(odd)]:col-span-1",
+  3: "grid-cols-1 min-[900px]:grid-cols-3",
+  4: "grid-cols-2 min-[1180px]:grid-cols-4",
+  5: "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2 min-[1280px]:grid-cols-5 min-[1280px]:[&>:last-child:nth-child(odd)]:col-span-1",
 } as const;
 export function KpiGrid({ count, children }: { count: keyof typeof KPI_COLS; children: ReactNode }) {
   return <div className={cn("grid gap-3 min-[480px]:gap-4", KPI_COLS[count])}>{children}</div>;
 }
 
-export function Kpi({ label, value, foot }: { label: string; value: ReactNode; foot?: ReactNode }) {
+/** The size class of a figure: it steps down as the text gets longer, so a big count stays inside a narrow card. */
+function figureSize(value: ReactNode, full: string, mid: string, small: string, midAt: number, smallAt: number): string {
+  const len = typeof value === "string" || typeof value === "number" ? String(value).length : 0;
+  return len > smallAt ? small : len > midAt ? mid : full;
+}
+
+/**
+ * A stat card: the label, the figure, an optional change badge and a quiet line underneath. From 480 px the badge sits
+ * at the label's right; on a phone the cards are too narrow for a long label and a badge side by side ("Organizations"
+ * and "no baseline"), so the badge goes under the figure and every card keeps the same shape.
+ */
+export function Kpi({ label, value, delta, foot }: { label: string; value: ReactNode; delta?: ReactNode; foot?: ReactNode }) {
   return (
-    <Card className="p-4 min-[480px]:p-5">
-      <p className="text-[13px] text-zs-muted">{label}</p>
-      <p className="mt-4 text-[28px] font-medium leading-none tabular-nums text-zs-text">{value}</p>
-      {foot ? <div className="mt-4 flex flex-wrap items-center gap-2 text-xs tabular-nums text-zs-dim">{foot}</div> : null}
+    <Card className="zs-kpi p-4 min-[480px]:p-5">
+      <p className="zs-kpi-label text-sm text-zs-muted">{label}</p>
+      <p className={cn("zs-kpi-value mt-3 font-normal leading-none tracking-[-0.02em] tabular-nums text-zs-text", figureSize(value, "text-[30px] min-[480px]:text-[28px]", "text-xl", "text-base", 8, 11))}>{value}</p>
+      {delta ? <div className="zs-kpi-delta mt-3">{delta}</div> : null}
+      {foot ? <div className="zs-kpi-foot mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums text-zs-muted">{foot}</div> : null}
     </Card>
   );
 }
 
+/** A small stat for the numbers that belong to one card: a label (with an optional colour key), the figure and a quiet line. `bare` drops the box, for a strip of stats that a card sets apart with its own divider. */
+export function Tile({ label, value, sub, color, bare }: { label: ReactNode; value: ReactNode; sub?: ReactNode; color?: string; bare?: boolean }) {
+  return (
+    <div className={cn("min-w-0", !bare && "rounded-lg border border-zs-line bg-zs-inset/60 p-3.5")}>
+      <p className="flex items-center gap-2 text-xs text-zs-muted">
+        {color ? <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: color }} /> : null}
+        <span className="truncate">{label}</span>
+      </p>
+      <p className="mt-2 text-xl font-medium leading-none tracking-tight tabular-nums text-zs-text">{value}</p>
+      {sub ? <p className="mt-1.5 text-xs tabular-nums text-zs-dim">{sub}</p> : null}
+    </div>
+  );
+}
+
+/** A round raised button that is a link: the way from a card to the screen behind its numbers. */
+export function RoundLink({ href, label }: { href: string; label: string }) {
+  return <Link href={href} aria-label={label} className="zs-round"><ArrowUpRightIcon className="size-[18px]" /></Link>;
+}
+
+const TILE_COLS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" } as const;
+/** A row of StatTiles on a card: one to three across, at every width. */
+export function StatTiles({ count, label, children }: { count: keyof typeof TILE_COLS; label: string; children: ReactNode }) {
+  return <ul aria-label={label} className={cn("grid gap-2.5", TILE_COLS[count])}>{children}</ul>;
+}
+
+/**
+ * One figure as a small raised tile on a card: what it is, the figure, a quiet line, and optionally a meter of thin ticks
+ * lit to `meter` (a share, 0 to 100) in `color`. The meter is drawn only; the quiet line says the same share in words.
+ */
+export function StatTile({ label, value, sub, color, meter }: { label: ReactNode; value: ReactNode; sub?: ReactNode; color?: string; meter?: number }) {
+  // the figure is sized to the tile (admin.css .zs-figure): 26px, smaller as the text gets longer or the tile narrower
+  const chars = typeof value === "string" || typeof value === "number" ? Math.max(3, String(value).length) : 4;
+  return (
+    <li className="zs-tile flex min-w-0 flex-col p-3 min-[480px]:p-3.5">
+      <p className="text-[13px] leading-snug text-zs-muted">{label}</p>
+      <p className="zs-figure mt-2 font-normal leading-none tracking-[-0.02em] tabular-nums text-zs-text" style={{ "--chars": chars } as CSSProperties}>{value}</p>
+      {sub ? <p className="mt-2 text-xs leading-snug tabular-nums text-zs-muted">{sub}</p> : null}
+      {meter !== undefined ? (
+        <div aria-hidden="true" className="relative mt-auto box-content h-3 pt-3">
+          <span className="zs-ticks absolute inset-x-0 bottom-0 h-3" style={{ "--tick": "rgb(var(--zs-ctl-line) / 0.35)" } as CSSProperties} />
+          <span className="zs-ticks absolute bottom-0 left-0 h-3" style={{ "--tick": color ?? "rgb(var(--zs-accent))", width: meter > 0 ? `max(3px, ${Math.min(100, meter)}%)` : 0 } as CSSProperties} />
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
 const CALLOUT: Record<Exclude<Tone, "neutral" | "accent">, { box: string; title: string }> = {
-  info: { box: "border-zs-line", title: "text-zs-text" },
-  ok: { box: "border-zs-line", title: "text-zs-text" },
-  warn: { box: "border-zs-warn/30", title: "text-zs-warn" },
-  err: { box: "border-zs-err/35", title: "text-zs-err-t" },
+  info: { box: "zs-glass border-zs-line bg-zs-panel", title: "text-zs-text" },
+  ok: { box: "zs-glass border-zs-line bg-zs-panel", title: "text-zs-text" },
+  warn: { box: "zs-glass zs-tint-warn border-zs-warn/30", title: "text-zs-warn" },
+  err: { box: "zs-glass zs-tint-err border-zs-err/30", title: "text-zs-err-t" },
 };
 
-export function Callout({ tone = "info", title, children, className }: { tone?: keyof typeof CALLOUT; title?: string; children?: ReactNode; className?: string }) {
+export function Callout({ tone = "info", title, children, className, action }: { tone?: keyof typeof CALLOUT; title?: string; children?: ReactNode; className?: string; action?: ReactNode }) {
   const t = CALLOUT[tone];
+  if (action !== undefined) {
+    // The slim form: one row (a title, a short summary, then the way to the detail), so a warning on a page that is not
+    // about it stays a bar and not the biggest thing on the page.
+    return (
+      <div role={tone === "err" ? "alert" : "status"} className={cn("flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border px-5 py-3 text-sm text-zs-text", t.box, className)}>
+        {title ? <p className={cn("flex items-center gap-2 font-medium", t.title)}><Dot tone={tone} />{title}</p> : null}
+        {children ? <p className="text-zs-muted">{children}</p> : null}
+        <div className="min-[560px]:ml-auto">{action}</div>
+      </div>
+    );
+  }
   return (
-    <div role={tone === "err" ? "alert" : "status"} className={cn("rounded-lg border bg-zs-inset px-4 py-3 text-[13px] leading-relaxed text-zs-text", t.box, className)}>
+    <div role={tone === "err" ? "alert" : "status"} className={cn("rounded-lg border px-5 py-4 text-sm leading-relaxed text-zs-text", t.box, className)}>
       {title ? <p className={cn("flex items-center gap-2 font-medium", t.title)}><Dot tone={tone} />{title}</p> : null}
       {children ? <div className={title ? "mt-1 text-zs-muted" : "text-zs-muted"}>{children}</div> : null}
     </div>
@@ -144,8 +234,8 @@ export function Callout({ tone = "info", title, children, className }: { tone?: 
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 const BUTTON: Record<ButtonVariant, string> = {
-  primary: "border-transparent bg-zs-text text-zs-on-accent hover:bg-zs-text/90",
-  secondary: "border-zs-ctl bg-zs-inset text-zs-text hover:bg-zs-hover",
+  primary: "border-transparent bg-zs-text text-zs-on-accent shadow-sm hover:bg-zs-text/85",
+  secondary: "border-[rgb(var(--zs-btn-line))] bg-zs-inset text-zs-text shadow-sm hover:bg-zs-hover",
   ghost: "border-transparent bg-transparent text-zs-muted hover:bg-zs-hover hover:text-zs-text",
   danger: "border-zs-err/50 bg-zs-err/10 text-zs-err-t hover:bg-zs-err/20",
 };
@@ -173,7 +263,7 @@ export function Button({
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={cn(
-        "relative inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none",
+        "relative inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-full border px-5 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none",
         "disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:min-h-11",
         BUTTON[variant], className,
       )}
@@ -185,8 +275,9 @@ export function Button({
   );
 }
 
+/** 14 px, and 16 px on a touch screen: below 16 px a phone zooms the page in when a field takes focus. */
 const CONTROL =
-  "min-h-10 w-full rounded-lg border border-zs-ctl bg-zs-inset px-3 text-[13px] text-zs-text transition-colors duration-150 ease-out placeholder:text-zs-dim focus:border-zs-accent-t disabled:opacity-50 motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11";
+  "min-h-9 w-full rounded-lg border border-zs-ctl bg-zs-bg px-3 text-sm text-zs-text shadow-sm transition-colors duration-150 ease-out placeholder:text-zs-dim focus:border-zs-accent-t disabled:opacity-50 motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-base";
 
 /** What a Field tells the control inside it: which note (the hint, or the error) describes it, and whether it is rejected. */
 const FieldNote = createContext<{ id: string; has: boolean; invalid: boolean } | null>(null);
@@ -218,15 +309,15 @@ export function TextArea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
 export function Field({ label, hint, error, children, className }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string }) {
   const noteId = useId();
   const note = error ? (
-    <p id={noteId} role="alert" className="text-xs leading-relaxed text-zs-err-t">{error}</p>
+    <p id={noteId} role="alert" className="text-sm leading-relaxed text-zs-err-t">{error}</p>
   ) : hint ? (
-    <p id={noteId} className="text-xs leading-relaxed text-zs-dim">{hint}</p>
+    <p id={noteId} className="text-sm leading-relaxed text-zs-muted">{hint}</p>
   ) : null;
   return (
     <FieldNote.Provider value={{ id: noteId, has: note !== null, invalid: Boolean(error) }}>
       <div className={cn("grid content-start gap-2", className)}>
         <label className="grid content-start gap-2">
-          <span className="text-xs font-medium text-zs-muted">{label}</span>
+          <span className="text-sm font-medium text-zs-text">{label}</span>
           {children}
         </label>
         {note}
@@ -237,11 +328,13 @@ export function Field({ label, hint, error, children, className }: { label: stri
 
 // ---- tables ----------------------------------------------------------------
 
-export function TableWrap({ children, label, minWidth = 640 }: { children: ReactNode; label: string; minWidth?: number }) {
+export function TableWrap({ children, label, minWidth = 640, compact = false }: { children: ReactNode; label: string; minWidth?: number; compact?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   // Where the table is wider than its card it scrolls sideways: a fade at the cut edge says so (the stacked layout
   // below 660 px does not scroll, so no fade shows there).
   const { end } = useScrollEdges(ref);
+  // compact: a narrow frame shows a row as a short block (name, status, then one muted line) instead of one
+  // label/value line per column; the column order is the table's own (see admin.css).
   // Stacked layout (admin.css, narrow frames): each cell shows its column's
   // header as a label. The headers live in the thead, so stamp them onto the
   // cells by column after render; full-width (colSpan) cells keep no label.
@@ -270,8 +363,8 @@ export function TableWrap({ children, label, minWidth = 640 }: { children: React
   });
   return (
     <div className="relative">
-      <div ref={ref} className="zs-tablewrap relative max-w-full overflow-x-auto [container-type:inline-size]">
-        <table aria-label={label} className="w-full border-collapse text-left text-[13px]" style={{ minWidth }}>
+      <div ref={ref} data-stack={compact ? "compact" : undefined} className="zs-tablewrap relative max-w-full overflow-x-auto [container-type:inline-size]">
+        <table aria-label={label} className="w-full border-collapse text-left text-sm" style={{ minWidth }}>
           {children}
         </table>
       </div>
@@ -288,7 +381,7 @@ export function RowBox({ children }: { children: ReactNode }) {
 }
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
   return (
-    <th scope="col" className={cn("whitespace-nowrap border-b border-zs-line px-4 py-3 text-xs font-medium text-zs-dim", className)}>
+    <th scope="col" className={cn("whitespace-nowrap border-b border-zs-line px-4 py-3 text-xs font-medium text-zs-muted", className)}>
       {children}
     </th>
   );
@@ -298,7 +391,7 @@ export function Td({ children, className, colSpan }: { children?: ReactNode; cla
 }
 
 export function Mono({ children, className, title }: { children: ReactNode; className?: string; title?: string }) {
-  return <span title={title} className={cn("font-mono text-[12px]", className)}>{children}</span>;
+  return <span title={title} className={cn("font-mono text-xs", className)}>{children}</span>;
 }
 
 /** A timestamp as "5 min ago" with the exact local date-time on hover and for assistive tech. */
@@ -311,10 +404,41 @@ export function TextLink({ href, children, className }: { href: string; children
   return (
     <Link
       href={href}
-      className={cn("inline-flex min-h-9 items-center gap-1 text-[13px] font-medium text-zs-accent-t underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11", className)}
+      className={cn("inline-flex min-h-9 items-center gap-1 text-sm font-medium text-zs-accent-t underline-offset-4 hover:underline [@media(pointer:coarse)]:min-h-11", className)}
     >
       {children}
     </Link>
+  );
+}
+
+/**
+ * A switch between a few views of the same data (the activity chart's Scans / Findings): a row of toggle buttons in
+ * one pill-shaped track, the pressed one white (black in light mode). Each is a button with `aria-pressed`, so a screen reader says
+ * which one is on; it changes the view in place and does not navigate, which is what tabs are for.
+ */
+export function Segmented<T extends string>({
+  label, options, value, onChange, scroll,
+}: { label: string; options: Array<{ id: T; label: ReactNode }>; value: T; onChange: (id: T) => void; scroll?: boolean }) {
+  return (
+    <div role="group" aria-label={label} className={cn("zs-seg inline-flex gap-0.5 rounded-full border border-zs-line p-1", scroll && "max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.id)}
+            className={cn(
+              "inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[13px] transition-colors duration-150 ease-out motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11",
+              on ? "bg-zs-text font-medium text-zs-on-accent" : "text-zs-muted hover:text-zs-text",
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -326,7 +450,7 @@ export function TextLink({ href, children, className }: { href: string; children
  */
 /** A tab's text plus an optional count, in one format everywhere: the count is plain muted figures, not a badge. */
 export function TabLabel({ children, count }: { children: ReactNode; count?: number | string | null }) {
-  return <>{children}{count !== undefined && count !== null ? <span className="tabular-nums text-zs-dim">{count}</span> : null}</>;
+  return <>{children}{count !== undefined && count !== null ? <span className="tabular-nums text-zs-muted">{count}</span> : null}</>;
 }
 
 /**
@@ -384,8 +508,8 @@ export function Tabs<T extends string>({
                 setTimeout(() => document.getElementById(`${idPrefix}-tab-${tabs[next].id}`)?.focus(), 0);
               }}
               className={cn(
-                "inline-flex min-h-11 flex-none items-center gap-2 whitespace-nowrap border-b-2 px-4 text-[13px] font-medium transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none",
-                selected ? "border-zs-accent text-zs-text" : "border-transparent text-zs-dim hover:text-zs-text",
+                "inline-flex min-h-11 flex-none items-center gap-2 whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none",
+                selected ? "border-zs-text text-zs-text" : "border-transparent text-zs-muted hover:text-zs-text",
               )}
             >
               {t.label}

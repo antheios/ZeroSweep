@@ -147,3 +147,37 @@ export function shortCommit(sha: string | null | undefined): string {
   if (!sha) return DASH;
   return /^[0-9a-f]{12,}$/i.test(sha) ? sha.slice(0, 12) : sha;
 }
+
+/**
+ * An amount held in minor units (cents) as money. Whole amounts from 1,000 up drop the decimals; a currency code the
+ * browser does not know is shown as a plain number and the code.
+ */
+export function formatMoney(minor: number | null | undefined, currency: string): string {
+  if (minor === null || minor === undefined || !Number.isFinite(minor)) return DASH;
+  try {
+    const digits = new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    const major = minor / 10 ** digits;
+    const shown = Math.abs(major) >= 1000 ? 0 : digits;
+    return major.toLocaleString("en-US", { style: "currency", currency, minimumFractionDigits: shown, maximumFractionDigits: shown });
+  } catch {
+    return `${(minor / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${currency}`;
+  }
+}
+
+/** The same as formatMoney, shortened for a chart's axis and badge: $1.3M, $842K, $950 (`fraction` sets the most decimals kept above 1,000: $1.28M with 2). */
+export function formatMoneyCompact(minor: number | null | undefined, currency: string, fraction?: number): string {
+  if (minor === null || minor === undefined || !Number.isFinite(minor)) return DASH;
+  try {
+    const digits = new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    const major = minor / 10 ** digits;
+    return major.toLocaleString("en-US", { style: "currency", currency, notation: "compact", maximumFractionDigits: fraction ?? (Math.abs(major) >= 1000 ? 1 : 0) });
+  } catch {
+    return `${(minor / 100).toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 })} ${currency}`;
+  }
+}
+
+/** A part as a share of its whole, for a quiet line under a figure: "63%", "under 1%", or a dash when there is no whole. */
+export function formatShare(part: number, whole: number): string {
+  if (whole <= 0) return "\u2014";
+  return part > 0 && part / whole < 0.01 ? "under 1%" : `${Math.round((part / whole) * 100)}%`;
+}

@@ -1,7 +1,5 @@
-import { cn } from "@/lib/utils";
 import { humanize } from "./format";
-import { Dot, toneText, type Tone } from "./primitives";
-import { nodeHealth } from "./Topology";
+import { Pill, type Tone } from "./primitives";
 import type { HealthChecks } from "./types";
 
 /**
@@ -16,11 +14,22 @@ const CHECK_LABELS: Record<string, string> = {
   worker: "Worker (background jobs)", ai: "AI copilot service",
 };
 
+export type NodeHealth = { tone: Tone; label: string };
+
+/** Map one health check to the tone and the word the list shows. */
+export function nodeHealth(checks: HealthChecks, key: string): NodeHealth {
+  const c = checks[key];
+  if (!c) return { tone: "neutral", label: "not reported" };
+  if (c.status === "ok") return { tone: "ok", label: "healthy" };
+  if (c.status === "down") return { tone: "err", label: "down" };
+  return { tone: "warn", label: "not configured" };
+}
+
 export function checkKeys(checks: HealthChecks): string[] {
   return [...CHECK_ORDER.filter((k) => k in checks), ...Object.keys(checks).filter((k) => !CHECK_ORDER.includes(k))];
 }
 
-const checkName = (key: string) => CHECK_LABELS[key] ?? humanize(key);
+export const checkName = (key: string) => CHECK_LABELS[key] ?? humanize(key);
 
 /**
  * The services that are down or not configured, down first, named as the status list names them. A service the
@@ -41,16 +50,19 @@ export function overallStatus(status: string): { tone: Tone; text: string } {
 
 export function StatusList({ checks }: { checks: HealthChecks }) {
   return (
-    <ul className="mt-4">
+    <ul className="mt-3">
       {checkKeys(checks).map((k) => {
         const h = nodeHealth(checks, k);
         const raw = checks[k]?.detail;
         // a detail that only repeats the status word adds nothing
         const detail = raw && raw.trim().toLowerCase() !== h.label ? raw : null;
         return (
-          <li key={k} className="flex min-h-10 items-center justify-between gap-3 border-b border-zs-line2 text-[13px] last:border-b-0">
-            <span className="flex items-center gap-3 text-zs-muted"><Dot tone={h.tone} />{checkName(k)}</span>
-            <span className={cn("text-right", toneText(h.tone))}>{h.label}{detail ? <span className="block text-xs text-zs-dim">{detail}</span> : null}</span>
+          <li key={k} className="flex min-h-12 items-center justify-between gap-3 border-b border-zs-line2 py-2.5 last:border-b-0">
+            <span className="min-w-0 text-sm text-zs-text">
+              {checkName(k)}
+              {detail ? <span className="block text-xs text-zs-muted">{detail}</span> : null}
+            </span>
+            <Pill tone={h.tone}>{h.label}</Pill>
           </li>
         );
       })}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Chips } from "./commercial-bits";
 import { formatDateTimeUtc, shortId } from "./format";
-import { Button, Callout, Card, CardHead, Mono, Pill, Src, TableWrap, Td, Th } from "./primitives";
+import { Button, Callout, Card, CardHead, Mono, Pill, TableWrap, Td, Th } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import { SUPPORT_ACTION_LABEL, SUPPORT_ACTION_TONE } from "./support-info";
 import type { AuditRow, SupportSession } from "./types";
@@ -38,7 +38,7 @@ export function AuditTrail({
         id="h-trail"
         title="Audit trail"
         sub={<>Support access for {orgName ?? <Mono>{shortId(orgId)}…</Mono>}, oldest first, as the API returns it. Times are UTC. Ids, times and the request reason only.</>}
-        right={<><Src>GET /platform/audit?organizationId=</Src><Button variant="ghost" onClick={trail.reload} disabled={trail.state.status === "loading"}>Refresh</Button></>}
+        right={<Button variant="ghost" onClick={trail.reload} disabled={trail.state.status === "loading"}>Refresh</Button>}
       />
       <Section state={trail.state} bare inset onRetry={trail.reload} loading={<Skeleton className="h-[180px]" />}>
         {({ items }) => {

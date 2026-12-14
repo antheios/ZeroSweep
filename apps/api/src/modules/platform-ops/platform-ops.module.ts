@@ -5,6 +5,7 @@ import { PlatformController } from "./platform.controller";
 import { PlatformControlService } from "./platform-control.service";
 import { PlatformOverviewService } from "./platform-overview.service";
 import { AdminDashboardService } from "./admin-dashboard.service";
+import { RevenueService } from "./revenue.service";
 import { BackupService } from "./backup.service";
 import { ProductionConfigurationService } from "./production-config.service";
 
@@ -17,7 +18,7 @@ import { ProductionConfigurationService } from "./production-config.service";
 @Module({
   imports: [AuditModule, HealthModule],
   controllers: [PlatformController],
-  providers: [AdminDashboardService, PlatformControlService, PlatformOverviewService, BackupService, ProductionConfigurationService],
+  providers: [AdminDashboardService, RevenueService, PlatformControlService, PlatformOverviewService, BackupService, ProductionConfigurationService],
   exports: [PlatformControlService, ProductionConfigurationService],
 })
 export class PlatformOpsModule {}
