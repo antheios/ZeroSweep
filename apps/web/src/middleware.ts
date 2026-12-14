@@ -66,7 +66,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     const res = publicPath
       ? nextWithAuth(req, "anon")
       : NextResponse.redirect(new URL("/login", req.url));
-    res.cookies.delete(VALIDATED_MARKER);
+    res.cookies.set(VALIDATED_MARKER, "", { path: "/", maxAge: 0, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     res.cookies.set(ANON_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     return res;
   }
@@ -75,8 +75,8 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   // Keep the markers from going stale across tabs.
   if (isRsc(req)) {
     const res = NextResponse.next();
-    if (session) res.cookies.delete(ANON_MARKER);
-    else res.cookies.delete(VALIDATED_MARKER);
+    if (session) res.cookies.set(ANON_MARKER, "", { path: "/", maxAge: 0, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+    else res.cookies.set(VALIDATED_MARKER, "", { path: "/", maxAge: 0, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     return res;
   }
 
@@ -100,7 +100,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     const res = publicPath
       ? nextWithAuth(req, "anon")
       : NextResponse.redirect(new URL("/login", req.url));
-    res.cookies.delete(VALIDATED_MARKER);
+    res.cookies.set(VALIDATED_MARKER, "", { path: "/", maxAge: 0, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     res.cookies.set(ANON_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     return res;
   }
@@ -113,7 +113,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     pathname === "/login"
       ? NextResponse.redirect(new URL("/", req.url))
       : nextWithAuth(req, "valid");
-  res.cookies.delete(ANON_MARKER);
+  res.cookies.set(ANON_MARKER, "", { path: "/", maxAge: 0, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   res.cookies.set(VALIDATED_MARKER, "1", { path: "/", maxAge: 60, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   return res;
 }
