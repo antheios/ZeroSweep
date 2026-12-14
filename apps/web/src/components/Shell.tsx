@@ -356,16 +356,16 @@ export function Shell({ children }: { children: ReactNode }) {
             </span>
             <Link href="/login" className="shrink-0 bg-[#131416] px-3 py-2 text-[13px] font-medium text-white transition-opacity hover:opacity-85">Sign in</Link>
           </div>
-          <nav aria-label="Legal documents" className="mx-auto flex max-w-3xl gap-5 overflow-x-auto border-t border-[#e8eaec] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <nav aria-label="Legal documents" className="mx-auto grid max-w-3xl grid-cols-5 border-t border-[#e8eaec]">
             {[
-              { href: "/legal/terms", label: "Terms of Service" },
-              { href: "/legal/privacy", label: "Privacy Policy" },
-              { href: "/legal/acceptable-use", label: "Acceptable Use" },
+              { href: "/legal/terms", label: "Terms" },
+              { href: "/legal/privacy", label: "Privacy" },
+              { href: "/legal/acceptable-use", label: "Use Rules" },
               { href: "/legal/security", label: "Security" },
               { href: "/legal/subprocessors", label: "Subprocessors" },
             ].map((d) => (
               <Link key={d.href} href={d.href}
-                className={`shrink-0 border-b-2 py-3 text-[13px] transition-colors ${pathname === d.href ? "border-[#1b6c80] font-medium text-[#131416]" : "border-transparent text-[#5d5f60] hover:text-[#131416]"}`}>
+                className={`border-b-2 py-3 text-center text-[12.5px] transition-colors ${pathname === d.href ? "border-[#1b6c80] font-medium text-[#131416]" : "border-transparent text-[#5d5f60] hover:text-[#131416]"}`}>
                 {d.label}
               </Link>
             ))}
