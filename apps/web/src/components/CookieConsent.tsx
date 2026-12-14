@@ -45,7 +45,7 @@ export function CookieConsent() {
     <div
       role="region"
       aria-label="Cookie consent"
-      className="zs-cookie-banner fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-3xl border border-[#e8eaec] bg-white p-4 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] ring-1 ring-black/5 sm:inset-x-6 sm:bottom-6 sm:p-5"
+      className="zs-cookie-banner fixed inset-x-4 bottom-6 z-50 mx-auto max-w-2xl rounded-3xl border border-[#e8eaec] bg-white p-4 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] ring-1 ring-black/5 sm:inset-x-6 sm:bottom-8 sm:p-5"
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
       <style>{`@keyframes zs-cookie-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
