@@ -68,6 +68,9 @@
   --zs-glass-hi: rgb(255 255 255 / 0.16);
   --zs-glass-shadow: inset 1px 0 0 rgb(255 255 255 / 0.07), inset 0 -1px 0 rgb(255 255 255 / 0.03), 0 18px 40px -22px rgb(0 0 0 / 0.7);
   --zs-glow: 1.7;
+  /* the glows are sized for a laptop; on a smaller screen they are drawn smaller (--zs-gs) and fainter (--zs-glow-fit), set below */
+  --zs-gs: 1;
+  --zs-glow-fit: 1;
   --zs-glow-a: 91 141 255;
   --zs-glow-b: 150 122 255;
 
@@ -80,15 +83,20 @@
      that stands straight on the page keep a quiet ground. Round and vertical, never diagonal. */
   background-image:
     linear-gradient(rgb(var(--zs-bg)) 0, rgb(var(--zs-bg)) 130px, transparent 270px),
-    radial-gradient(640px 520px at 10% 34%, rgb(var(--zs-glow-a) / calc(0.17 * var(--zs-glow))), transparent 72%),
-    radial-gradient(600px 500px at 92% 62%, rgb(var(--zs-glow-b) / calc(0.13 * var(--zs-glow))), transparent 72%),
-    radial-gradient(640px 520px at 66% 56%, rgb(var(--zs-glow-a) / calc(0.15 * var(--zs-glow))), transparent 72%);
+    radial-gradient(calc(640px * var(--zs-gs)) calc(520px * var(--zs-gs)) at 10% 34%, rgb(var(--zs-glow-a) / calc(0.17 * var(--zs-glow) * var(--zs-glow-fit))), transparent 72%),
+    radial-gradient(calc(600px * var(--zs-gs)) calc(500px * var(--zs-gs)) at 92% 62%, rgb(var(--zs-glow-b) / calc(0.13 * var(--zs-glow) * var(--zs-glow-fit))), transparent 72%),
+    radial-gradient(calc(640px * var(--zs-gs)) calc(520px * var(--zs-gs)) at 66% 56%, rgb(var(--zs-glow-a) / calc(0.15 * var(--zs-glow) * var(--zs-glow-fit))), transparent 72%);
   background-repeat: no-repeat, repeat-y, repeat-y, repeat-y;
   background-size: 100% 270px, 100% 1180px, 100% 1420px, 100% 1700px;
   /* one soft geometric face for the plane (next/font loads it in app/admin/layout.tsx); figures stay tabular */
   font-family: var(--font-zs-sans), "DM Sans", Inter, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
+
+/* Less light on a smaller screen. The glows are 600 px wide, which on a laptop is a soft patch and on a phone is a wash behind
+   every card, so a tablet draws them smaller and a phone smaller and fainter still (the laptop is untouched). */
+@media (max-width: 1023px) { .zs-admin { --zs-gs: 0.75; --zs-glow-fit: 0.75; } }
+@media (max-width: 639px) { .zs-admin { --zs-gs: 0.6; --zs-glow-fit: 0.6; } }
 
 /* Glass. A card is the card colour at --zs-glass opacity over a blurred, slightly more vivid copy of what is behind it, with a
    hairline edge, a lit line along its top (an inset line, so it follows the corners) and a long soft shadow. A card that is
