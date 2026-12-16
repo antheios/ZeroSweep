@@ -29,6 +29,12 @@ export class AuthController {
   }
 
   @Public()
+  @Get("registration-status")
+  async registrationStatus() {
+    return { signupsEnabled: await this.auth.signupsEnabled() };
+  }
+
+  @Public()
   @Post("login")
   async login(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const result = await this.auth.login(body, clientIp(req));

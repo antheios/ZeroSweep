@@ -1016,6 +1016,8 @@ enum AuditAction {
   REPORT_ARCHIVED
   // Prompt 38 §204: platform operations audit actions.
   PLATFORM_MAINTENANCE_ENABLED
+  SIGNUPS_ENABLED
+  SIGNUPS_DISABLED
   PLATFORM_MAINTENANCE_DISABLED
   SCAN_KILL_SWITCH_ENABLED
   SCAN_KILL_SWITCH_DISABLED
@@ -10851,6 +10853,7 @@ model PlatformControl {
   id                 String   @id @default(uuid())
   key                String   @unique @default("platform")
   maintenanceMode    Boolean  @default(false)
+  signupsEnabled     Boolean  @default(false)
   maintenanceMessage String?
   // Partial<Record<KillSwitch, {enabled, reason?, setById?, setAt?}>>
   killSwitches       Json     @default("{}")

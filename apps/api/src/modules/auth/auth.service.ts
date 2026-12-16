@@ -5,7 +5,7 @@ import { loginSchema, registerSchema } from "@zerosweep/validation";
 import {
   GENERIC_AUTH_ERROR, isPrivilegedOrgRole, normalizeEmail, randomToken, sha256Hex,
 } from "@zerosweep/security-sdk";
-import { isPlatformAdminEmail, loadEnv, registrationMode } from "@zerosweep/config";
+import { isPlatformAdminEmail, loadEnv } from "@zerosweep/config";
 import { PRISMA, type PrismaClientLike } from "../../prisma/prisma.module";
 import { parseOrThrow } from "../../common/parse";
 import { rateLimitCheck, rateLimitHit, rateLimitRecord } from "../../common/rate-limit-store";
@@ -83,12 +83,12 @@ export class AuthService {
    *  and a default workspace — the multi-tenant root. Passwords are bcrypt-hashed. */
   async register(raw: unknown, ip = "unknown") {
     const data = parseOrThrow(registerSchema, raw);
-    // Invite-only deployments (REGISTRATION_MODE=invite-only): public
-    // sign-up is closed. New accounts are created by accepting an
-    // organization invitation (§63) — this endpoint must not be a way
-    // around that, so the refusal happens before any other work.
-    if (registrationMode() === "invite-only") {
-      throw new ForbiddenException("This deployment is invite-only. Public sign-up is closed — ask an organization admin to invite you.");
+    // Public sign-up is controlled by the platform admin from the admin
+    // plane (PlatformControl.signupsEnabled, default off). The refusal
+    // happens before any other work. Organization invitations (§63)
+    // still create accounts while sign-up is off.
+    if (!(await this.signupsEnabled())) {
+      throw new ForbiddenException("Sign-up is not open yet.");
     }
     await this.checkRegisterRateLimit(ip);
     const normalizedEmail = normalizeEmail(data.email);
@@ -113,6 +113,12 @@ export class AuthService {
     await this.audit.record({ actorId: user.id, organizationId: org.id, workspaceId: workspace.id, action: "REGISTER", resourceType: "User", resourceId: user.id, metadata: { termsVersion: data.termsVersion } });
     const session = await this.createSession(user.id as string, org.id as string, "AAL1");
     return { user: { id: user.id, email: user.email, name: user.name, isPlatformAdmin: user.isPlatformAdmin }, organization: org, workspace, ...this.issueToken(user.id, user.email, org.id, "OWNER", user.isPlatformAdmin, user.name, session.sessionId), ...session };
+  }
+
+  /** Whether public sign-up is currently enabled by the platform admin. */
+  async signupsEnabled(): Promise<boolean> {
+    const row = await this.prisma.platformControl.findUnique({ where: { key: "platform" } }).catch(() => null);
+    return row?.signupsEnabled === true;
   }
 
   async login(raw: unknown, ip = "unknown") {

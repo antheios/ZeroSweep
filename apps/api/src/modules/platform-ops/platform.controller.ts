@@ -58,6 +58,11 @@ export class PlatformController {
     return this.control.setMaintenance(user, body ?? { enabled: false });
   }
 
+  @Post("control/signups")
+  setSignups(@CurrentUser() user: RequestUser, @Body() body: { enabled: boolean; confirm?: boolean }) {
+    return this.control.setSignups(user, body ?? { enabled: false });
+  }
+
   @Post("control/kill-switch")
   setKillSwitch(@CurrentUser() user: RequestUser, @Body() body: { switch: string; enabled: boolean; reason?: string; confirm?: boolean }) {
     return this.control.setKillSwitch(user, body ?? { switch: "", enabled: false });

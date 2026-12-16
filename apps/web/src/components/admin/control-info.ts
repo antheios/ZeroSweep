@@ -65,7 +65,10 @@ export const CAPABILITY_NOTE =
   "While any kill switch is on, the capability list organizations see marks every feature as temporarily disabled by platform operations.";
 
 /** The audit action the API writes for a change (see PlatformControlService). */
-export function auditAction(target: KillSwitchName | "MAINTENANCE", enabled: boolean): { code: string; switchInMetadata: boolean } {
+export function auditAction(target: KillSwitchName | "MAINTENANCE" | "SIGNUPS", enabled: boolean): { code: string; switchInMetadata: boolean } {
+  if (target === "SIGNUPS") {
+    return { code: enabled ? "SIGNUPS_ENABLED" : "SIGNUPS_DISABLED", switchInMetadata: false };
+  }
   if (target === "SCAN_STARTS") {
     return { code: enabled ? "SCAN_KILL_SWITCH_ENABLED" : "SCAN_KILL_SWITCH_DISABLED", switchInMetadata: false };
   }
