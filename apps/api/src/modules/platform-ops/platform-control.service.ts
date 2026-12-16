@@ -26,9 +26,10 @@ export class PlatformControlService {
 
   async getState(): Promise<PlatformControlState> {
     const row = await this.prisma.platformControl.findUnique({ where: { key: "platform" } });
-    if (!row) return { maintenanceMode: false, killSwitches: {} };
+    if (!row) return { maintenanceMode: false, signupsEnabled: false, killSwitches: {} };
     return {
       maintenanceMode: row.maintenanceMode,
+      signupsEnabled: row.signupsEnabled ?? false,
       maintenanceMessage: row.maintenanceMessage ?? undefined,
       killSwitches: (row.killSwitches ?? {}) as PlatformControlState["killSwitches"],
     };
@@ -40,12 +41,14 @@ export class PlatformControlService {
       create: {
         key: "platform",
         maintenanceMode: state.maintenanceMode,
+        signupsEnabled: state.signupsEnabled,
         maintenanceMessage: state.maintenanceMessage ?? null,
         killSwitches: state.killSwitches as never,
         updatedById: userId,
       },
       update: {
         maintenanceMode: state.maintenanceMode,
+        signupsEnabled: state.signupsEnabled,
         maintenanceMessage: state.maintenanceMessage ?? null,
         killSwitches: state.killSwitches as never,
         updatedById: userId,
@@ -70,6 +73,28 @@ export class PlatformControlService {
       action: input.enabled ? "PLATFORM_MAINTENANCE_ENABLED" : "PLATFORM_MAINTENANCE_DISABLED",
       resourceType: "PlatformControl", resourceId: "platform",
       metadata: input.enabled && input.message ? { message: input.message } : {},
+    });
+    return state;
+  }
+
+  /** Public sign-up switch: the owner enables/disables new registrations
+   *  from the admin plane. Default off; audited like every control. */
+  async setSignups(
+    user: RequestUser,
+    input: { enabled: boolean; confirm?: boolean },
+  ): Promise<PlatformControlState> {
+    requirePlatformPermission(user, "MANAGE_MAINTENANCE");
+    if (input.confirm !== true) {
+      throw new BadRequestException("sign-up changes require explicit confirmation");
+    }
+    const state = await this.getState();
+    state.signupsEnabled = input.enabled;
+    await this.upsert(state, user.id);
+    await this.audit.record({
+      actorId: user.id, organizationId: user.organizationId,
+      action: input.enabled ? "SIGNUPS_ENABLED" : "SIGNUPS_DISABLED",
+      resourceType: "PlatformControl", resourceId: "platform",
+      metadata: {},
     });
     return state;
   }
@@ -112,3 +137,4 @@ export class PlatformControlService {
     return evaluateWork(await this.getState(), work);
   }
 }
+

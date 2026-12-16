@@ -15,6 +15,7 @@ export type KillSwitchName = (typeof KILL_SWITCHES)[number];
 export interface KillSwitchState { enabled: boolean; reason?: string; setById?: string; setAt?: string }
 export interface ControlState {
   maintenanceMode: boolean;
+  signupsEnabled: boolean;
   maintenanceMessage?: string;
   killSwitches: Partial<Record<KillSwitchName, KillSwitchState>>;
 }

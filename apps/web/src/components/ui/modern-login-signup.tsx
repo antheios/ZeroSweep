@@ -30,6 +30,15 @@ export default function Component() {
   const [organizationName, setOrganizationName] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signupsEnabled, setSignupsEnabled] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    api.registrationStatus()
+      .then((r) => { if (live) setSignupsEnabled(r.signupsEnabled); })
+      .catch(() => { if (live) setSignupsEnabled(false); });
+    return () => { live = false; };
+  }, []);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -317,23 +326,17 @@ export default function Component() {
             {isLogin ? "Sign in to ZeroSweep" : "Sign up for ZeroSweep"}
           </h1>
           <p style={{ fontSize: "0.85rem", color: "#888", marginBottom: "0.85rem", lineHeight: 1.5 }}>
-            {isLogin ? "Sign in to your account." : "Sign-up is not open yet."}
+            {isLogin ? "Sign in to your account." : signupsEnabled ? "Create your free account." : "Sign-up is not open yet."}
           </p>
 
-          {!isLogin ? (
+          {!isLogin && signupsEnabled !== true ? (
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "0.65rem", textAlign: "center" }}>
               <div style={{ border: "1px solid #333", borderRadius: 8, background: "#0a0a0a", padding: "1rem", fontSize: "0.85rem", color: "#bbb", lineHeight: 1.6 }}>
-                New accounts are created <strong style={{ color: "#fff" }}>by invitation only</strong>. There is no public registration — if you have not been invited by an organization admin, you cannot create an account here.
+                Sign-up is <strong style={{ color: "#fff" }}>closed right now</strong>. Existing accounts can sign in. If you were invited by an organization admin, use your invitation token below.
               </div>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#888", lineHeight: 1.6 }}>
-                Been invited? Activate your account with your invitation token:
-              </p>
               <Link href="/invite" style={{ ...primaryBtn, display: "block", textDecoration: "none", boxSizing: "border-box" }}>
                 I have an invitation
               </Link>
-              <p style={{ margin: 0, fontSize: "0.75rem", color: "#888", lineHeight: 1.5 }}>
-                No invite? Ask the person who runs this deployment — access is granted personally, never sold or opened to the public.
-              </p>
             </div>
           ) : (
           <form onSubmit={onSubmit} style={{ width: "100%", display: "flex", flexDirection: "column", gap: "0.65rem" }}>
@@ -412,7 +415,7 @@ export default function Component() {
               <>
                 Don&rsquo;t have an account?{" "}
                 <button type="button" onClick={() => switchMode(false)} style={toggleBtn}>
-                  Sign-up is not open yet
+                  {signupsEnabled ? "Sign Up" : "Sign-up is not open yet"}
                 </button>
               </>
             ) : (

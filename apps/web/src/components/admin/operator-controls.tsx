@@ -16,7 +16,7 @@ import { postJson, useAction } from "./use-admin-data";
  * row from control-info.ts, so the screen never overstates enforcement.
  */
 
-type Pending = { kind: "maintenance" } | { kind: "switch"; name: KillSwitchName };
+type Pending = { kind: "maintenance" } | { kind: "signups" } | { kind: "switch"; name: KillSwitchName };
 
 const ENFORCED: { tone: Tone; text: string } = { tone: "ok", text: "Enforced" };
 const NOT_ENFORCED: { tone: Tone; text: string } = { tone: "warn", text: "Not enforced yet" };
@@ -46,11 +46,18 @@ export function OperatorControls({ control, onChanged }: { control: ControlState
       `The ${SWITCH_INFO[name].label.toLowerCase()} switch is ${enabled ? "on" : "off"}.`,
     );
 
+  const setSignups = (enabled: boolean) =>
+    apply(
+      "SIGNUPS",
+      () => postJson("/platform/control/signups", { enabled, confirm: true }),
+      enabled ? "Sign-up is open for everyone." : "Sign-up is closed.",
+    );
   const open = (p: Pending) => { action.clear(); setPending(p); };
   const close = () => { action.clear(); setPending(null); };
   const locked = action.busy;
 
   const maintOpen = pending?.kind === "maintenance" && !control.maintenanceMode;
+  const signupsOpen = pending?.kind === "signups" && !control.signupsEnabled;
 
   return (
     <Card highlight labelledBy="h-controls">
@@ -92,6 +99,37 @@ export function OperatorControls({ control, onChanged }: { control: ControlState
             >
               <p>New scan starts are refused until you turn this off. AI requests, integration sync and report jobs do not check maintenance mode yet, so they keep running.</p>
               <AuditLine target="MAINTENANCE" />
+            </ConfirmPanel>
+          ) : null}
+        </ControlRow>
+
+        <ControlRow
+          title="Public sign-up"
+          code="SIGNUPS"
+          effect="Anyone can create an account from the sign-in page while this is on. While off, only invited people and existing accounts can get in."
+          enforcement={ENFORCED}
+          on={control.signupsEnabled}
+          meta={control.signupsEnabled ? "Open for everyone." : "Closed. Existing accounts still sign in."}
+          caution={null}
+          busy={busyKey === "SIGNUPS"}
+          locked={locked}
+          panelOpen={signupsOpen}
+          onEnable={() => open({ kind: "signups" })}
+          onDisable={() => setSignups(false)}
+        >
+          {signupsOpen ? (
+            <ConfirmPanel
+              key="signups"
+              title="Open sign-up for everyone?"
+              confirmLabel="Open sign-up"
+              requireText="SIGNUPS"
+              busy={busyKey === "SIGNUPS"}
+              error={action.error}
+              onConfirm={() => setSignups(true)}
+              onCancel={close}
+            >
+              <p>Anyone can create an account and their own workspace. You can close sign-up again here at any time; existing accounts keep working.</p>
+              <AuditLine target="SIGNUPS" />
             </ConfirmPanel>
           ) : null}
         </ControlRow>
@@ -149,7 +187,7 @@ export function OperatorControls({ control, onChanged }: { control: ControlState
   );
 }
 
-function AuditLine({ target }: { target: KillSwitchName | "MAINTENANCE" }) {
+function AuditLine({ target }: { target: KillSwitchName | "MAINTENANCE" | "SIGNUPS" }) {
   const a = auditAction(target, true);
   return (
     <p className="mt-2 text-xs text-zs-dim">

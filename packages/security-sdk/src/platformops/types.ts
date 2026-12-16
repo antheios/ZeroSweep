@@ -58,6 +58,7 @@ export interface KillSwitchState {
 
 export interface PlatformControlState {
   maintenanceMode: boolean;
+  signupsEnabled?: boolean;
   maintenanceMessage?: string;
   killSwitches: Partial<Record<KillSwitch, KillSwitchState>>;
 }
