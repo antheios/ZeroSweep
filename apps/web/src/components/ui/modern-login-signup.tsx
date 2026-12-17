@@ -127,7 +127,7 @@ export default function Component() {
           .zs-auth-input{background:#2b2b2b !important; border:none !important; border-radius:999px !important; padding:1rem 1.4rem !important; font-size:1rem !important}
           .zs-auth-input::placeholder{color:#9a9a9a}
           .zs-auth-hint{padding-left:1.4rem}
-          .zs-auth-submit{background:linear-gradient(90deg,#f2604c 0%,#a855f7 35%,#3b6fe0 65%,#c084fc 100%) !important; color:#fff !important; border-radius:999px !important; padding:1rem !important; font-size:1rem !important; font-weight:500 !important}
+          .zs-auth-submit{background:#ffffff !important; color:#000 !important; border-radius:999px !important; padding:1rem !important; font-size:1rem !important; font-weight:500 !important}
           .zs-auth-error{text-align:center}
           .zs-auth-toggle{margin-top:1.7rem !important; color:#a3a3a3 !important; font-size:0.95rem !important}
           .zs-auth-legal{margin-top:auto !important; padding-top:2.2rem}
