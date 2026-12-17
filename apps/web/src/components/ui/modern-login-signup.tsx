@@ -107,15 +107,14 @@ export default function Component() {
           .zs-auth-form{padding:1.4rem 1.1rem !important}
           .zs-auth-form h2{font-size:1.15rem !important}
         }
-        .zs-auth-mobile-head{display:none}
+        .zs-auth-mobile-icon{display:none}
         @media (max-width: 560px){
           .zs-auth-left{display:none !important}
-          .zs-auth-wrap{padding:0 !important; background:#0a0a0a !important}
-          .zs-auth-card{max-width:520px !important; margin:0 auto; border:none !important; border-radius:0 !important; min-height:100dvh; background:#0a0a0a !important}
+          .zs-auth-wrap{padding:0 !important; background:#000 !important}
+          .zs-auth-card{max-width:520px !important; margin:0 auto; border:none !important; border-radius:0 !important; min-height:100dvh; background:#000 !important}
           .zs-auth-form{justify-content:flex-start !important; padding:1.1rem 1.4rem 1.6rem !important}
-          .zs-auth-mobile-head{display:flex; align-items:center; justify-content:space-between}
-          .zs-auth-login .zs-auth-title{margin-top:15dvh !important}
-          .zs-auth-signup .zs-auth-title{margin-top:6dvh !important}
+          .zs-auth-mobile-icon{display:block; width:56px; height:56px; border-radius:14px; object-fit:cover; margin:12dvh auto 1.1rem}
+          .zs-auth-signup .zs-auth-mobile-icon{margin-top:4dvh}
           .zs-auth-title{font-size:1.9rem !important; letter-spacing:-0.02em}
           .zs-auth-subtitle{font-size:1rem !important; color:#a3a3a3 !important; margin-bottom:2rem !important}
           .zs-auth-google{background:#2b2b2b !important; border:none !important; border-radius:999px !important; padding:1rem !important; font-size:0.95rem !important}
@@ -132,6 +131,7 @@ export default function Component() {
           .zs-auth-error{text-align:center}
           .zs-auth-toggle{margin-top:1.7rem !important; color:#a3a3a3 !important; font-size:0.95rem !important}
           .zs-auth-legal{margin-top:auto !important; padding-top:2.2rem}
+          .zs-auth-legal-extra{display:none !important}
         }
       `}</style>
       <div className="zs-auth-card" style={{ display: "flex", width: "100%", maxWidth: 1080, borderRadius: 16, overflow: "hidden", border: "1px solid #1e1e1e", background: "#000" }}>
@@ -169,12 +169,7 @@ export default function Component() {
         </div>
 
         <div className={isLogin ? "zs-auth-form zs-auth-login" : "zs-auth-form zs-auth-signup"} style={{ flex: "1 1 48%", display: "flex", flexDirection: "column", justifyContent: "center", padding: "2.5rem 2.2rem", boxSizing: "border-box" }}>
-          <div className="zs-auth-mobile-head">
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <img src="/zerosweep-logo.png" alt="" width={26} height={26} style={{ width: 26, height: 26, borderRadius: 7, objectFit: "cover" }} />
-              <span style={{ fontWeight: 600, fontSize: "1.05rem" }}>ZeroSweep</span>
-            </div>
-          </div>
+          <img className="zs-auth-mobile-icon" src="/zerosweep-logo.png" alt="ZeroSweep" width={56} height={56} />
           <h2 className="zs-auth-title" style={{ fontSize: "1.45rem", fontWeight: 700, margin: "0 0 0.45rem", textAlign: "center" }}>
             {isLogin ? (isMobile ? "Welcome back" : "Sign In Account") : (isMobile ? "Create account" : "Sign Up Account")}
           </h2>
@@ -260,8 +255,8 @@ export default function Component() {
             <div style={{ marginTop: "0.5rem", display: "flex", gap: "0.9rem", justifyContent: "center", flexWrap: "wrap" }}>
               <Link href="/legal/terms" style={{ color: "#888", textDecoration: "underline" }}>Terms</Link>
               <Link href="/legal/privacy" style={{ color: "#888", textDecoration: "underline" }}>Privacy</Link>
-              <Link href="/legal/acceptable-use" style={{ color: "#888", textDecoration: "underline" }}>Acceptable Use</Link>
-              <Link href="/legal/security" style={{ color: "#888", textDecoration: "underline" }}>Security</Link>
+              <Link className="zs-auth-legal-extra" href="/legal/acceptable-use" style={{ color: "#888", textDecoration: "underline" }}>Acceptable Use</Link>
+              <Link className="zs-auth-legal-extra" href="/legal/security" style={{ color: "#888", textDecoration: "underline" }}>Security</Link>
             </div>
           </div>
         </div>
