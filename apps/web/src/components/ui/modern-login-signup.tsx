@@ -15,7 +15,8 @@ import { api, ApiError, setToken } from "@/lib/api-client";
 export default function Component() {
   const router = useRouter();
   const [isLogin, setIsLogin] = useState(true);
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [organizationName, setOrganizationName] = useState("");
@@ -52,7 +53,7 @@ export default function Component() {
     try {
       const res = isLogin
         ? await api.login(email, password)
-        : await api.register(name, email, password, organizationName, ageConfirmed);
+        : await api.register(`${firstName.trim()} ${lastName.trim()}`, email, password, organizationName, ageConfirmed);
       setToken(res.accessToken);
       router.replace("/");
     } catch (err) {
@@ -108,6 +109,9 @@ export default function Component() {
           .zs-auth-form h2{font-size:1.15rem !important}
         }
         .zs-auth-mobile-icon{display:none}
+        .zs-auth-check{appearance:none;-webkit-appearance:none;width:18px;height:18px;flex:none;border:1.5px solid #555;border-radius:4px;background:#000;cursor:pointer;position:relative;margin:0}
+        .zs-auth-check:checked{background:#000;border-color:#fff}
+        .zs-auth-check:checked::after{content:'';position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
         @media (max-width: 560px){
           .zs-auth-left{display:none !important}
           .zs-auth-wrap{padding:0 !important; background:#000 !important}
@@ -204,9 +208,15 @@ export default function Component() {
             <form className="zs-auth-fields" onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               {!isLogin ? (
                 <>
-                  <div>
-                    <label style={label} htmlFor="zs-name">Full Name</label>
-                    <input className="zs-auth-input" id="zs-name" style={input} value={name} onChange={(e) => setName(e.target.value)} placeholder={isMobile ? "Full name" : "eg. Your name"} required autoComplete="name" />
+                  <div style={{ display: "flex", gap: "0.7rem" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <label style={label} htmlFor="zs-first-name">First Name</label>
+                      <input className="zs-auth-input" id="zs-first-name" style={input} value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={isMobile ? "First name" : "eg. Alex"} required autoComplete="given-name" />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <label style={label} htmlFor="zs-last-name">Last Name</label>
+                      <input className="zs-auth-input" id="zs-last-name" style={input} value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={isMobile ? "Last name" : "eg. Carter"} required autoComplete="family-name" />
+                    </div>
                   </div>
                   <div>
                     <label style={label} htmlFor="zs-org">Organization</label>
@@ -225,7 +235,7 @@ export default function Component() {
               </div>
               {!isLogin ? (
                 <label className="zs-auth-terms" style={{ display: "flex", gap: "0.55rem", alignItems: "flex-start", fontSize: "0.82rem", color: "#bbb", lineHeight: 1.5 }}>
-                  <input type="checkbox" checked={ageConfirmed} onChange={(e) => setAgeConfirmed(e.target.checked)} required style={{ marginTop: 3 }} />
+                  <input className="zs-auth-check" type="checkbox" checked={ageConfirmed} onChange={(e) => setAgeConfirmed(e.target.checked)} required style={{ marginTop: 3 }} />
                   <span>I am 18 or older and I accept the <Link href="/legal/terms" style={{ color: "#fff" }}>Terms</Link> and <Link href="/legal/privacy" style={{ color: "#fff" }}>Privacy Policy</Link>.</span>
                 </label>
               ) : null}
