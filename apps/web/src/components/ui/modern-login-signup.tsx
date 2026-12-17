@@ -174,9 +174,6 @@ export default function Component() {
               <img src="/zerosweep-logo.png" alt="" width={26} height={26} style={{ width: 26, height: 26, borderRadius: 7, objectFit: "cover" }} />
               <span style={{ fontWeight: 600, fontSize: "1.05rem" }}>ZeroSweep</span>
             </div>
-            <button type="button" onClick={() => switchMode(!isLogin)} style={{ background: "#2b2b2b", color: "#fff", border: "none", borderRadius: 999, padding: "0.65rem 1.3rem", fontSize: "0.95rem", fontFamily: "inherit", cursor: "pointer" }}>
-              {isLogin ? "Sign up" : "Sign in"}
-            </button>
           </div>
           <h2 className="zs-auth-title" style={{ fontSize: "1.45rem", fontWeight: 700, margin: "0 0 0.45rem", textAlign: "center" }}>
             {isLogin ? (isMobile ? "Welcome back" : "Sign In Account") : (isMobile ? "Create account" : "Sign Up Account")}
