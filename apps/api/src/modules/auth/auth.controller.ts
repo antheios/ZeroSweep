@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, Req, Res } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query, Req, Res } from "@nestjs/common";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
 import { CurrentUser, Public, type RequestUser } from "../../common/decorators/auth.decorators";
 import { clientIp } from "../../common/middleware/request-id.middleware";
@@ -31,7 +32,73 @@ export class AuthController {
   @Public()
   @Get("registration-status")
   async registrationStatus() {
-    return { signupsEnabled: await this.auth.signupsEnabled() };
+    return { signupsEnabled: await this.auth.signupsEnabled(), googleEnabled: this.auth.googleEnabled() };
+  }
+
+  /** Google sign-in: start the OAuth flow. A random state value in an
+   *  HttpOnly cookie ties the callback to this browser (CSRF guard). */
+  @Public()
+  @Get("google")
+  googleStart(@Res() res: Response) {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId || !this.auth.googleEnabled()) return res.redirect("/login?error=google-unavailable");
+    const state = randomBytes(24).toString("hex");
+    res.cookie("zs_oauth_state", state, {
+      httpOnly: true, sameSite: "lax", path: "/api/v1/auth", maxAge: 10 * 60 * 1000,
+      secure: process.env.NODE_ENV === "production",
+    });
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: googleRedirectUri(),
+      response_type: "code",
+      scope: "openid email profile",
+      state,
+      prompt: "select_account",
+    });
+    return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+  }
+
+  /** Google OAuth callback: exchange the code, verify the ID token with
+   *  Google, then mint our own session exactly like a password login. */
+  @Public()
+  @Get("google/callback")
+  async googleCallback(
+    @Query("code") code: string | undefined,
+    @Query("state") state: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const fail = (reason: string) => res.redirect(`/login?error=${reason}`);
+    const cookieState = readCookie(req, "zs_oauth_state");
+    res.clearCookie("zs_oauth_state", { path: "/api/v1/auth" });
+    if (!code || !state || !cookieState || !safeEqual(state, cookieState)) return fail("google-state");
+    try {
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: process.env.GOOGLE_CLIENT_ID ?? "",
+          client_secret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+          redirect_uri: googleRedirectUri(),
+          grant_type: "authorization_code",
+        }),
+      });
+      if (!tokenRes.ok) return fail("google-token");
+      const tokens = (await tokenRes.json()) as { id_token?: string };
+      if (!tokens.id_token) return fail("google-token");
+      const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(tokens.id_token)}`);
+      if (!infoRes.ok) return fail("google-verify");
+      const info = (await infoRes.json()) as { aud?: string; email?: string; email_verified?: string; name?: string; exp?: string };
+      if (info.aud !== process.env.GOOGLE_CLIENT_ID || !info.email || info.email_verified !== "true") return fail("google-verify");
+      if (info.exp && Number(info.exp) * 1000 < Date.now()) return fail("google-verify");
+      const result = await this.auth.googleLogin(info.email, info.name ?? "", clientIp(req));
+      applySessionCookie(res, result);
+      return res.redirect("/");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      return fail(msg.includes("Sign-up is not open") ? "signup-closed" : "google-failed");
+    }
   }
 
   @Public()
@@ -51,4 +118,23 @@ export class AuthController {
     const enqueued = await this.queue.enqueuePlaceholder(user.id);
     return { enqueued, note: "Placeholder job only — no security tool is executed." };
   }
+}
+
+function googleRedirectUri(): string {
+  const base = (process.env.WEB_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  return `${base}/api/v1/auth/google/callback`;
+}
+
+function readCookie(req: Request, name: string): string | null {
+  const header = req.headers.cookie ?? "";
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq > 0 && part.slice(0, eq).trim() === name) return decodeURIComponent(part.slice(eq + 1).trim());
+  }
+  return null;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const ba = Buffer.from(a); const bb = Buffer.from(b);
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
 }

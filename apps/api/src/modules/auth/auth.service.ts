@@ -115,6 +115,52 @@ export class AuthService {
     return { user: { id: user.id, email: user.email, name: user.name, isPlatformAdmin: user.isPlatformAdmin }, organization: org, workspace, ...this.issueToken(user.id, user.email, org.id, "OWNER", user.isPlatformAdmin, user.name, session.sessionId), ...session };
   }
 
+  /** Google sign-in is available only when the deployment has Google
+   *  OAuth credentials configured. */
+  googleEnabled(): boolean {
+    return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  }
+
+  /** Complete a Google sign-in for a verified Google email. Existing
+   *  accounts sign in; new accounts are created only while public
+   *  sign-up is enabled (the admin switch governs Google too). */
+  async googleLogin(email: string, name: string, ip = "unknown") {
+    const normalizedEmail = normalizeEmail(email);
+    let user = await this.prisma.user.findUnique({
+      where: { normalizedEmail },
+      include: { memberships: { where: { status: "ACTIVE" }, take: 1 } },
+    });
+    if (!user) {
+      if (!(await this.signupsEnabled())) {
+        throw new ForbiddenException("Sign-up is not open yet.");
+      }
+      const passwordHash = await bcrypt.hash(randomToken(32), 12);
+      const orgName = `${name || "My"} Workspace`;
+      const slug = orgName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 8);
+      const created = await this.prisma.user.create({
+        data: {
+          email: normalizedEmail, normalizedEmail, name: name || normalizedEmail,
+          passwordHash, isPlatformAdmin: isPlatformAdminEmail(normalizedEmail, loadEnv()),
+          emailVerifiedAt: new Date(), termsAcceptedAt: new Date(), termsVersion: "2026-10-10",
+        },
+      });
+      const org = await this.prisma.organization.create({ data: { name: orgName, slug } });
+      await this.prisma.membership.create({ data: { userId: created.id, organizationId: org.id, role: "OWNER", joinedAt: new Date() } });
+      const workspace = await this.prisma.workspace.create({ data: { organizationId: org.id, name: "Default Workspace" } });
+      await this.audit.record({ actorId: created.id, organizationId: org.id, workspaceId: workspace.id, action: "REGISTER", resourceType: "User", resourceId: created.id, metadata: { via: "google" } });
+      user = await this.prisma.user.findUnique({
+        where: { id: created.id },
+        include: { memberships: { where: { status: "ACTIVE" }, take: 1 } },
+      });
+    }
+    if (!user || !user.isActive || (user.status as string) === "DEACTIVATED" || (user.status as string) === "SUSPENDED") {
+      throw new UnauthorizedException(GENERIC_AUTH_ERROR);
+    }
+    const membership = user.memberships[0];
+    if (!membership) throw new UnauthorizedException(GENERIC_AUTH_ERROR);
+    return this.completeLogin(user, membership, ip, false, "AAL1");
+  }
+
   /** Whether public sign-up is currently enabled by the platform admin. */
   async signupsEnabled(): Promise<boolean> {
     const row = await this.prisma.platformControl.findUnique({ where: { key: "platform" } }).catch(() => null);

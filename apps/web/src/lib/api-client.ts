@@ -100,7 +100,7 @@ export const api = {
   health: () => apiFetch("/health"),
   me: () => apiFetch("/auth/me"),
   registrationStatus: () =>
-    apiFetch<{ signupsEnabled: boolean }>("/auth/registration-status"),
+    apiFetch<{ signupsEnabled: boolean; googleEnabled: boolean }>("/auth/registration-status"),
   login: (email: string, password: string) =>
     apiFetch<{ accessToken: string }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   register: (name: string, email: string, password: string, organizationName: string, ageConfirmed: boolean) =>
