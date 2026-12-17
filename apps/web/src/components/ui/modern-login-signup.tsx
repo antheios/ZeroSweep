@@ -85,8 +85,11 @@ export default function Component() {
   ];
 
   return (
-    <div style={{ minHeight: "100dvh", background: "#000", color: "#fff", display: "flex", alignItems: "stretch", justifyContent: "center", padding: "1rem", boxSizing: "border-box" }}>
-      <style>{`@media (max-width: 860px){ .zs-auth-left{display:none !important} .zs-auth-card{max-width:480px !important} }`}</style>
+    <div className="zs-auth-wrap" style={{ minHeight: "100dvh", background: "#000", color: "#fff", display: "flex", alignItems: "stretch", justifyContent: "center", padding: "1rem", boxSizing: "border-box" }}>
+      <style>{`@media (max-width: 860px){ .zs-auth-left{display:none !important}
+        .zs-auth-wrap{padding:0 !important}
+        .zs-auth-card{max-width:none !important; border:none !important; border-radius:0 !important; min-height:100dvh}
+        .zs-auth-form{justify-content:flex-start !important; padding:2.2rem 1.4rem 2rem !important} }`}</style>
       <div className="zs-auth-card" style={{ display: "flex", width: "100%", maxWidth: 1080, borderRadius: 16, overflow: "hidden", border: "1px solid #1e1e1e", background: "#000" }}>
         <div className="zs-auth-left" style={{
           flex: "1 1 52%", margin: 10, borderRadius: 14, position: "relative",
@@ -121,7 +124,7 @@ export default function Component() {
           </div>
         </div>
 
-        <div style={{ flex: "1 1 48%", display: "flex", flexDirection: "column", justifyContent: "center", padding: "2.5rem 2.2rem", boxSizing: "border-box" }}>
+        <div className="zs-auth-form" style={{ flex: "1 1 48%", display: "flex", flexDirection: "column", justifyContent: "center", padding: "2.5rem 2.2rem", boxSizing: "border-box" }}>
           <h2 style={{ fontSize: "1.45rem", fontWeight: 700, margin: "0 0 0.45rem", textAlign: "center" }}>
             {isLogin ? "Sign In Account" : "Sign Up Account"}
           </h2>
@@ -156,17 +159,17 @@ export default function Component() {
                 <>
                   <div>
                     <label style={label} htmlFor="zs-name">Full Name</label>
-                    <input id="zs-name" style={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="eg. Rudra" required autoComplete="name" />
+                    <input id="zs-name" style={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="eg. Your name" required autoComplete="name" />
                   </div>
                   <div>
                     <label style={label} htmlFor="zs-org">Organization</label>
-                    <input id="zs-org" style={input} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder="eg. Rudra Workspace" required autoComplete="organization" />
+                    <input id="zs-org" style={input} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder="eg. Your workspace" required autoComplete="organization" />
                   </div>
                 </>
               ) : null}
               <div>
                 <label style={label} htmlFor="zs-email">Email</label>
-                <input id="zs-email" style={input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="eg. rudra@gmail.com" required autoComplete="email" />
+                <input id="zs-email" style={input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="eg. you@example.com" required autoComplete="email" />
               </div>
               <div>
                 <label style={label} htmlFor="zs-password">Password</label>

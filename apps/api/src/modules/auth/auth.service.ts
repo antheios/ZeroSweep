@@ -11,6 +11,7 @@ import { parseOrThrow } from "../../common/parse";
 import { rateLimitCheck, rateLimitHit, rateLimitRecord } from "../../common/rate-limit-store";
 import type { RequestUser } from "../../common/decorators/auth.decorators";
 import { AuditService } from "../audit/audit.service";
+import { isDisposableEmail } from "./disposable-email";
 
 /**
  * Local password authentication, extended by Prompt 23 WITHOUT breaking the
@@ -91,6 +92,9 @@ export class AuthService {
       throw new ForbiddenException("Sign-up is not open yet.");
     }
     await this.checkRegisterRateLimit(ip);
+    if (isDisposableEmail(data.email)) {
+      throw new ForbiddenException("Temporary email addresses cannot register. Use a real email address.");
+    }
     const normalizedEmail = normalizeEmail(data.email);
     const existing = await this.prisma.user.findUnique({ where: { email: data.email } });
     if (existing) throw new ConflictException("An account with this email already exists");
@@ -131,6 +135,9 @@ export class AuthService {
       include: { memberships: { where: { status: "ACTIVE" }, take: 1 } },
     });
     if (!user) {
+      if (isDisposableEmail(normalizedEmail)) {
+        throw new ForbiddenException("Temporary email addresses cannot register. Use a real email address.");
+      }
       if (!(await this.signupsEnabled())) {
         throw new ForbiddenException("Sign-up is not open yet.");
       }
