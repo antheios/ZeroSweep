@@ -86,10 +86,23 @@ export default function Component() {
 
   return (
     <div className="zs-auth-wrap" style={{ minHeight: "100dvh", background: "#000", color: "#fff", display: "flex", alignItems: "stretch", justifyContent: "center", padding: "1rem", boxSizing: "border-box" }}>
-      <style>{`@media (max-width: 860px){ .zs-auth-left{display:none !important}
-        .zs-auth-wrap{padding:0 !important}
-        .zs-auth-card{max-width:none !important; border:none !important; border-radius:0 !important; min-height:100dvh}
-        .zs-auth-form{justify-content:flex-start !important; padding:2.2rem 1.4rem 2rem !important} }`}</style>
+      <style>{`
+        @media (max-width: 860px){
+          .zs-auth-wrap{padding:0.5rem !important}
+          .zs-auth-card{min-height:calc(100dvh - 1rem)}
+          .zs-auth-left{margin:6px !important; padding:1.4rem 1rem !important}
+          .zs-auth-left h1{font-size:1.25rem !important}
+          .zs-auth-left p{font-size:0.78rem !important; margin-bottom:1rem !important}
+          .zs-auth-form{padding:1.4rem 1.1rem !important}
+          .zs-auth-form h2{font-size:1.15rem !important}
+        }
+        @media (max-width: 560px){
+          .zs-auth-left{display:none !important}
+          .zs-auth-card{max-width:520px !important; margin:0 auto; border:none !important; border-radius:0 !important; min-height:100dvh}
+          .zs-auth-wrap{padding:0 !important}
+          .zs-auth-form{justify-content:flex-start !important; padding:2.2rem 1.4rem 2rem !important}
+        }
+      `}</style>
       <div className="zs-auth-card" style={{ display: "flex", width: "100%", maxWidth: 1080, borderRadius: 16, overflow: "hidden", border: "1px solid #1e1e1e", background: "#000" }}>
         <div className="zs-auth-left" style={{
           flex: "1 1 52%", margin: 10, borderRadius: 14, position: "relative",
