@@ -106,6 +106,21 @@ const CSS = `
 @media (min-width:1280px){
   .zsa-form-section{padding-left:96px;padding-right:96px}
 }
+/* Sign-up only: tighter vertical rhythm (owner order 2026-12-19,
+   "create page account have soo much space reduce it"). Sign-in
+   spacing is unchanged. */
+.zsa-form.zsa-signup{gap:16px}
+.zsa-signup .zsa-fields{gap:14px}
+.zsa-signup .zsa-grid2{gap:12px}
+.zsa-signup .zsa-field label{margin-bottom:6px}
+.zsa-signup .zsa-head p{margin-top:6px}
+.zsa-signup .zsa-hint{margin-top:6px}
+.zsa-signup .zsa-submit{margin-top:4px}
+.zsa-signup .zsa-legal-links{margin-top:6px}
+.zsa-signup-mode .zsa-mobile-logo{margin-bottom:16px}
+@media (max-width:1023px){
+  .zsa-form-section.zsa-signup-mode{padding-top:20px;padding-bottom:20px}
+}
 @media (prefers-reduced-motion:reduce){
   .zsa-form,.zsa-hero-child{animation:none;opacity:1}
 }
@@ -247,14 +262,14 @@ export default function Component() {
         </section>
 
         {/* Right column: form */}
-        <section className="zsa-form-section">
+        <section className={`zsa-form-section${isLogin ? "" : " zsa-signup-mode"}`}>
           <div className="zsa-mobile-logo">
             <span className="zsa-logo-tile" style={{ width: 36, height: 36, borderRadius: 10 }}>
               <img src="/zerosweep-logo.png" alt="ZeroSweep logo" />
             </span>
           </div>
 
-          <div className="zsa-form">
+          <div className={`zsa-form${isLogin ? "" : " zsa-signup"}`}>
             <div className="zsa-head">
               <h2>{isLogin ? "Welcome Back" : "Create New Profile"}</h2>
               <p>{isLogin ? "Sign in to your ZeroSweep account." : "Input your basic details to begin the journey."}</p>
