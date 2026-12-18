@@ -112,6 +112,24 @@ export default function Component() {
         .zs-auth-check{appearance:none;-webkit-appearance:none;width:18px;height:18px;flex:none;border:1.5px solid #555;border-radius:4px;background:#000;cursor:pointer;position:relative;margin:0}
         .zs-auth-check:checked{background:#000;border-color:#fff}
         .zs-auth-check:checked::after{content:'';position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+        .zs-auth-card .zs-auth-left h1{font-size:2rem !important; letter-spacing:-0.02em}
+        .zs-auth-card .zs-auth-left p{color:rgba(255,255,255,0.65) !important}
+        .zs-auth-form .zs-auth-title{font-size:1.6rem !important; letter-spacing:-0.02em; margin-bottom:0.35rem !important}
+        .zs-auth-form .zs-auth-subtitle{color:#777 !important; font-size:0.82rem !important; margin-bottom:1.6rem !important}
+        .zs-auth-form .zs-auth-google{background:transparent !important; border-color:#333 !important; color:#ccc !important}
+        .zs-auth-form .zs-auth-or{margin:1.1rem 0 !important}
+        .zs-auth-form .zs-auth-or span:nth-child(2){color:#666 !important; font-size:0.75rem !important}
+        .zs-auth-form .zs-auth-fields{gap:0.9rem !important}
+        .zs-auth-form .zs-auth-fields label:not(.zs-auth-terms){font-size:0.7rem !important; color:#888 !important; font-weight:600}
+        .zs-auth-form .zs-auth-input{background:#101010 !important; border-color:#262626 !important}
+        .zs-auth-form .zs-auth-input:focus{border-color:#5a5a5a !important}
+        .zs-auth-form .zs-auth-input::placeholder{color:#6f6f6f}
+        .zs-auth-form .zs-auth-hint{color:#6f6f6f !important; font-size:0.75rem !important}
+        .zs-auth-signup .zs-auth-terms{color:#888 !important; font-size:0.8rem !important}
+        .zs-auth-form .zs-auth-submit{padding:0.95rem !important; font-weight:700 !important; font-size:1rem !important}
+        .zs-auth-form .zs-auth-toggle{margin-top:1.2rem !important; color:#8a8a8a !important}
+        .zs-auth-form .zs-auth-legal{color:#444 !important; font-size:0.68rem !important}
+        .zs-auth-form .zs-auth-legal a{color:#666 !important}
         @media (max-width: 560px){
           .zs-auth-left{display:none !important}
           .zs-auth-wrap{padding:0 !important; background:#000 !important}
@@ -136,6 +154,20 @@ export default function Component() {
           .zs-auth-toggle{margin-top:1.7rem !important; color:#a3a3a3 !important; font-size:0.95rem !important}
           .zs-auth-legal{margin-top:auto !important; padding-top:2.2rem}
           .zs-auth-legal-extra{display:none !important}
+          .zs-auth-signup .zs-auth-mobile-icon{width:40px; height:40px; border-radius:11px; margin:2.5dvh auto 0.8rem}
+          .zs-auth-login .zs-auth-mobile-icon{width:40px; height:40px; border-radius:11px; margin:10dvh auto 0.8rem}
+          .zs-auth-form .zs-auth-title{font-size:2rem !important}
+          .zs-auth-form .zs-auth-subtitle{font-size:0.9rem !important; color:#777 !important; margin-bottom:1.9rem !important}
+          .zs-auth-form .zs-auth-google{background:transparent !important; border:1px solid #333 !important; color:#ccc !important; padding:0.9rem !important}
+          .zs-auth-form .zs-auth-or{margin:1.2rem 0 !important}
+          .zs-auth-form .zs-auth-fields{gap:0.75rem !important}
+          .zs-auth-form .zs-auth-input{background:#1c1c1c !important; border:1px solid #2a2a2a !important; padding:0.95rem 1.4rem !important}
+          .zs-auth-form .zs-auth-input::placeholder{color:#777}
+          .zs-auth-form .zs-auth-hint{font-size:0.78rem !important}
+          .zs-auth-signup .zs-auth-terms{font-size:0.82rem !important; padding:0 0.2rem}
+          .zs-auth-form .zs-auth-submit{padding:1.15rem !important; font-weight:700 !important; font-size:1.05rem !important; margin-top:0.5rem}
+          .zs-auth-form .zs-auth-toggle{margin-top:1.3rem !important; font-size:0.92rem !important}
+          .zs-auth-form .zs-auth-legal{padding-top:1.6rem}
         }
       `}</style>
       <div className="zs-auth-card" style={{ display: "flex", width: "100%", maxWidth: 1080, borderRadius: 16, overflow: "hidden", border: "1px solid #1e1e1e", background: "#000" }}>
