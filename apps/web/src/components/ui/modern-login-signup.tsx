@@ -1,16 +1,148 @@
 "use client";
 
-// Sign-in / sign-up page, split layout (owner reference 2026-12-17):
-// purple gradient panel with steps on the left, form on the right.
-// Phone layout (owner reference 2026-12-17 evening): black page, logo
-// header with Sign up pill, Welcome back, pill inputs and buttons.
-// Wired to the real API; Google button shows only when the deployment
-// has Google OAuth configured. Sign-up form shows only while the
-// admin sign-up switch is on.
+// Sign-in / sign-up page, Aurora design (owner-approved preview
+// 2026-12-18): two columns on desktop — aurora video hero with steps
+// on the left, form on the right; form only on phone/tablet with a
+// centered logo and heading. Reskin only: wired to the same real API
+// contract as before. Google button shows only when the deployment
+// has Google OAuth configured; the sign-up form shows only while the
+// admin sign-up switch is on. Video and Inter font are self-hosted
+// (the site CSP allows same-origin assets only). Styling is scoped
+// CSS, not Tailwind colour utilities, so the global dark-mode remap
+// in globals.css cannot repaint this page.
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, ApiError, setToken } from "@/lib/api-client";
+
+// GitHub sign-in is built but not enabled: it needs the owner's
+// GitHub OAuth app first. Flip this (and ship the API side) to show
+// the button; until then no dead button is rendered.
+const GITHUB_SIGNIN_ENABLED = false;
+
+const CSS = `
+@font-face{
+  font-family:'Inter';font-style:normal;font-weight:400 700;font-display:swap;
+  src:url('/fonts/inter-latin.woff2') format('woff2');
+}
+.zsa-root{font-family:'Inter',ui-sans-serif,system-ui,sans-serif;background:#000;color:#fff;-webkit-font-smoothing:antialiased}
+.zsa-root ::selection{background:rgba(255,255,255,0.3)}
+.zsa-main{display:flex;min-height:100dvh;width:100%;background:#000;padding:8px;box-sizing:border-box}
+.zsa-hero{display:none}
+.zsa-form-section{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:32px 16px;box-sizing:border-box}
+.zsa-mobile-logo{margin-bottom:24px;display:flex;width:100%;max-width:576px;align-items:center;justify-content:center}
+.zsa-logo-tile{display:block;overflow:hidden}
+.zsa-logo-tile img{width:100%;height:100%;object-fit:cover;transform:scale(1.45)}
+.zsa-form{width:100%;max-width:576px;display:flex;flex-direction:column;gap:24px;animation:zsaFadeIn 0.8s ease-out both}
+.zsa-head{text-align:center}
+.zsa-head h2{font-size:30px;font-weight:500;letter-spacing:-0.025em;margin:0;line-height:1.2}
+.zsa-head p{font-size:14px;color:rgba(255,255,255,0.4);margin:8px 0 0}
+.zsa-social{display:flex;gap:16px}
+.zsa-social-btn{flex:1;display:flex;height:48px;align-items:center;justify-content:center;gap:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);background:#000;color:#fff;font-size:14px;font-weight:500;text-decoration:none;transition:background 0.15s;box-sizing:border-box}
+.zsa-social-btn:hover{background:rgba(255,255,255,0.05)}
+.zsa-divider{display:flex;align-items:center}
+.zsa-divider-line{flex:1;border-top:1px solid rgba(255,255,255,0.1)}
+.zsa-divider span{padding:0 16px;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.1em;color:rgba(255,255,255,0.4)}
+.zsa-fields{display:flex;flex-direction:column;gap:20px}
+.zsa-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.zsa-field label{display:block;font-size:14px;font-weight:500;color:#fff;margin-bottom:8px}
+.zsa-input{width:100%;height:44px;box-sizing:border-box;border:none;border-radius:12px;background:#1a1a1a;padding:0 16px;color:#fff;font-size:16px;font-family:inherit;outline:none}
+.zsa-input::placeholder{color:rgba(255,255,255,0.2)}
+.zsa-input:focus{box-shadow:0 0 0 2px rgba(255,255,255,0.2)}
+.zsa-pw-wrap{position:relative}
+.zsa-pw-wrap .zsa-input{padding-right:44px}
+.zsa-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;padding:0;cursor:pointer;color:rgba(255,255,255,0.4);display:flex;transition:color 0.15s}
+.zsa-eye:hover{color:#fff}
+.zsa-hint{font-size:12px;color:rgba(255,255,255,0.4);margin:8px 0 0}
+.zsa-check-row{display:flex;cursor:pointer;align-items:flex-start;gap:12px;font-size:14px;color:rgba(255,255,255,0.7);line-height:1.5}
+.zsa-check-row a{color:#fff;text-decoration:none}
+.zsa-check-row a:hover{text-decoration:underline}
+.zsa-check{appearance:none;-webkit-appearance:none;width:16px;height:16px;flex-shrink:0;margin:2px 0 0;background:#000;border:1px solid #666;border-radius:4px;cursor:pointer;position:relative}
+.zsa-check:checked{background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center/11px no-repeat;border-color:#999}
+.zsa-remember{display:flex;align-items:center;gap:10px}
+.zsa-remember .zsa-check{margin-top:0}
+.zsa-submit{width:100%;height:56px;margin-top:16px;border:none;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;transition:background 0.15s,transform 0.1s}
+.zsa-submit:hover:not(:disabled){background:rgba(255,255,255,0.9)}
+.zsa-submit:active:not(:disabled){transform:scale(0.98)}
+.zsa-submit:disabled{opacity:0.45;cursor:not-allowed}
+.zsa-error{color:#f87171;font-size:14px;margin:0}
+.zsa-closed{text-align:center;color:rgba(255,255,255,0.7);font-size:15px;line-height:1.6}
+.zsa-closed strong{color:#fff}
+.zsa-closed a{color:#fff}
+.zsa-toggle{text-align:center;font-size:14px;color:rgba(255,255,255,0.4);margin:0}
+.zsa-toggle button{color:#fff;font-weight:500;background:none;border:none;padding:0;cursor:pointer;font-size:inherit;font-family:inherit}
+.zsa-toggle button:hover{text-decoration:underline}
+.zsa-legal{font-size:11px;color:#555;line-height:1.5;text-align:center}
+.zsa-legal-links{margin-top:8px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.zsa-legal a{color:#666;text-decoration:underline}
+@keyframes zsaFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes zsaFadeIn{from{opacity:0}to{opacity:1}}
+@media (min-width:640px){
+  .zsa-form-section{padding-left:48px;padding-right:48px}
+  .zsa-form{gap:32px}
+}
+@media (min-width:1024px){
+  .zsa-main{height:100dvh;overflow:hidden;padding:16px}
+  .zsa-hero{position:relative;display:flex;height:100%;width:52%;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;border-radius:24px;padding:0 48px 128px;box-sizing:border-box;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);background:#1a0b2e url('/auth-aurora-poster.jpg') center/cover no-repeat}
+  .zsa-hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .zsa-hero-content{position:relative;z-index:1;width:100%;max-width:320px;text-align:center;display:flex;flex-direction:column;gap:32px}
+  .zsa-hero-child{opacity:0;animation:zsaFadeUp 0.5s ease-out forwards}
+  .zsa-hero-brand{display:flex;align-items:center;justify-content:center;gap:10px}
+  .zsa-hero-brand span{font-size:20px;font-weight:600;letter-spacing:-0.025em}
+  .zsa-hero-head h1{font-size:36px;font-weight:500;letter-spacing:-0.025em;margin:0;white-space:nowrap;line-height:1.15}
+  .zsa-hero-head p{font-size:14px;line-height:1.6;color:rgba(255,255,255,0.6);margin:12px 0 0;padding:0 16px}
+  .zsa-steps{display:flex;flex-direction:column;gap:12px;text-align:left}
+  .zsa-step{display:flex;align-items:center;gap:12px;border-radius:999px;padding:12px 16px;font-size:14px;font-weight:500}
+  .zsa-step-active{background:#fff;color:#000;border:1px solid #fff}
+  .zsa-step-idle{background:#1a1a1a;color:#fff}
+  .zsa-step-num{width:24px;height:24px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+  .zsa-step-active .zsa-step-num{background:#000;color:#fff}
+  .zsa-step-idle .zsa-step-num{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.4)}
+  .zsa-form-section{overflow:hidden;padding:24px 64px}
+  .zsa-mobile-logo{display:none}
+  .zsa-form{gap:24px}
+  .zsa-head{text-align:left}
+}
+@media (min-width:1280px){
+  .zsa-form-section{padding-left:96px;padding-right:96px}
+}
+@media (prefers-reduced-motion:reduce){
+  .zsa-form,.zsa-hero-child{animation:none;opacity:1}
+}
+`;
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
+      <path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" />
+      <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
+      <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
+    </svg>
+  );
+}
+
+function GithubIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
+      <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </svg>
+  );
+}
+
+function EyeIcon({ off }: { off: boolean }) {
+  return off ? (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" />
+    </svg>
+  ) : (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+const STEPS = ["Create your account", "Verify your target", "Run your first scan"];
 
 export default function Component() {
   const router = useRouter();
@@ -19,8 +151,13 @@ export default function Component() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [organizationName, setOrganizationName] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // Sessions already stay logged in (HttpOnly cookie + refresh), so
+  // Remember me starts ticked to reflect that; it does not change
+  // session behavior.
+  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [signupsEnabled, setSignupsEnabled] = useState<boolean | null>(null);
   const [googleEnabled, setGoogleEnabled] = useState(false);
@@ -28,7 +165,7 @@ export default function Component() {
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 560px)");
+    const mq = window.matchMedia("(max-width: 1023px)");
     const apply = () => setIsMobile(mq.matches);
     apply();
     mq.addEventListener("change", apply);
@@ -74,235 +211,189 @@ export default function Component() {
     setError(null);
   }
 
-  const label: React.CSSProperties = { display: "block", fontSize: "0.8rem", color: "#ccc", marginBottom: "0.4rem", textAlign: "left" };
-  const input: React.CSSProperties = {
-    width: "100%", boxSizing: "border-box", padding: "0.7rem 0.85rem", borderRadius: 8,
-    border: "1px solid #2a2a2a", background: "#1c1c1c", color: "#fff",
-    fontSize: "0.875rem", outline: "none",
-  };
-  const primaryBtn: React.CSSProperties = {
-    width: "100%", padding: "0.75rem", borderRadius: 8, border: "none",
-    background: "#fff", color: "#000", fontWeight: 600, fontSize: "0.9rem",
-    cursor: "pointer", opacity: busy ? 0.6 : 1,
-  };
-  const socialBtn: React.CSSProperties = {
-    flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem",
-    padding: "0.7rem", borderRadius: 8, border: "1px solid #2a2a2a", background: "#111",
-    color: "#fff", fontWeight: 500, fontSize: "0.875rem", textDecoration: "none",
-  };
-  const steps = [
-    isLogin ? "Sign in to your account" : "Sign up your account",
-    "Set up your workspace",
-    "Verify your target and scan",
-  ];
+  const submitDisabled = busy || (!isLogin && !ageConfirmed);
 
   return (
-    <div className="zs-auth-wrap" style={{ minHeight: "100dvh", background: "#000", color: "#fff", display: "flex", alignItems: "stretch", justifyContent: "center", padding: "1rem", boxSizing: "border-box" }}>
-      <style>{`
-        @media (max-width: 860px){
-          .zs-auth-wrap{padding:0.5rem !important}
-          .zs-auth-card{min-height:calc(100dvh - 1rem)}
-          .zs-auth-left{margin:6px !important; padding:1.4rem 1rem !important}
-          .zs-auth-left h1{font-size:1.25rem !important}
-          .zs-auth-left p{font-size:0.78rem !important; margin-bottom:1rem !important}
-          .zs-auth-form{padding:1.4rem 1.1rem !important}
-          .zs-auth-form h2{font-size:1.15rem !important}
-        }
-        .zs-auth-mobile-icon{display:none}
-        .zs-auth-check{appearance:none;-webkit-appearance:none;width:18px;height:18px;flex:none;border:1.5px solid #555;border-radius:4px;background:#000;cursor:pointer;position:relative;margin:0}
-        .zs-auth-check:checked{background:#000;border-color:#fff}
-        .zs-auth-check:checked::after{content:'';position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
-        .zs-auth-card .zs-auth-left h1{font-size:2rem !important; letter-spacing:-0.02em}
-        .zs-auth-card .zs-auth-left p{color:rgba(255,255,255,0.65) !important}
-        .zs-auth-form .zs-auth-title{font-size:1.6rem !important; letter-spacing:-0.02em; margin-bottom:0.35rem !important}
-        .zs-auth-form .zs-auth-subtitle{color:#777 !important; font-size:0.82rem !important; margin-bottom:1.6rem !important}
-        .zs-auth-form .zs-auth-google{background:transparent !important; border-color:#333 !important; color:#ccc !important}
-        .zs-auth-form .zs-auth-or{margin:1.1rem 0 !important}
-        .zs-auth-form .zs-auth-or span:nth-child(2){color:#666 !important; font-size:0.75rem !important}
-        .zs-auth-form .zs-auth-fields{gap:0.9rem !important}
-        .zs-auth-form .zs-auth-fields label:not(.zs-auth-terms){font-size:0.7rem !important; color:#888 !important; font-weight:600}
-        .zs-auth-form .zs-auth-input{background:#101010 !important; border-color:#262626 !important}
-        .zs-auth-form .zs-auth-input:focus{border-color:#5a5a5a !important}
-        .zs-auth-form .zs-auth-input::placeholder{color:#6f6f6f}
-        .zs-auth-form .zs-auth-hint{color:#6f6f6f !important; font-size:0.75rem !important}
-        .zs-auth-signup .zs-auth-terms{color:#888 !important; font-size:0.8rem !important}
-        .zs-auth-form .zs-auth-submit{padding:0.95rem !important; font-weight:700 !important; font-size:1rem !important}
-        .zs-auth-form .zs-auth-toggle{margin-top:1.2rem !important; color:#8a8a8a !important}
-        .zs-auth-form .zs-auth-legal{color:#444 !important; font-size:0.68rem !important}
-        .zs-auth-form .zs-auth-legal a{color:#666 !important}
-        @media (max-width: 560px){
-          .zs-auth-left{display:none !important}
-          .zs-auth-wrap{padding:0 !important; background:#000 !important}
-          .zs-auth-card{max-width:520px !important; margin:0 auto; border:none !important; border-radius:0 !important; min-height:100dvh; background:#000 !important}
-          .zs-auth-form{justify-content:flex-start !important; padding:1.1rem 1.4rem 1.6rem !important}
-          .zs-auth-mobile-icon{display:block; width:56px; height:56px; border-radius:14px; object-fit:cover; margin:12dvh auto 1.1rem}
-          .zs-auth-signup .zs-auth-mobile-icon{margin-top:4dvh}
-          .zs-auth-title{font-size:1.9rem !important; letter-spacing:-0.02em}
-          .zs-auth-subtitle{font-size:1rem !important; color:#a3a3a3 !important; margin-bottom:2rem !important}
-          .zs-auth-google{background:#2b2b2b !important; border:none !important; border-radius:999px !important; padding:1rem !important; font-size:0.95rem !important}
-          .zs-auth-or{margin:1.5rem 0 !important}
-          .zs-auth-or span:first-child,.zs-auth-or span:last-child{background:#2e2e2e !important}
-          .zs-auth-or span:nth-child(2){text-transform:lowercase; color:#8a8a8a !important}
-          .zs-auth-fields{gap:0.9rem !important}
-          .zs-auth-fields label{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
-          .zs-auth-fields label.zs-auth-terms{position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal}
-          .zs-auth-input{background:#2b2b2b !important; border:none !important; border-radius:999px !important; padding:1rem 1.4rem !important; font-size:1rem !important}
-          .zs-auth-input::placeholder{color:#9a9a9a}
-          .zs-auth-hint{padding-left:1.4rem}
-          .zs-auth-submit{background:#ffffff !important; color:#000 !important; border-radius:999px !important; padding:1rem !important; font-size:1rem !important; font-weight:500 !important}
-          .zs-auth-error{text-align:center}
-          .zs-auth-toggle{margin-top:1.7rem !important; color:#a3a3a3 !important; font-size:0.95rem !important}
-          .zs-auth-legal{margin-top:auto !important; padding-top:2.2rem}
-          .zs-auth-legal-extra{display:none !important}
-          .zs-auth-signup .zs-auth-mobile-icon{width:40px; height:40px; border-radius:11px; margin:2.5dvh auto 0.8rem}
-          .zs-auth-login .zs-auth-mobile-icon{width:40px; height:40px; border-radius:11px; margin:10dvh auto 0.8rem}
-          .zs-auth-form .zs-auth-title{font-size:2rem !important}
-          .zs-auth-form .zs-auth-subtitle{font-size:0.9rem !important; color:#777 !important; margin-bottom:1.9rem !important}
-          .zs-auth-form .zs-auth-google{background:transparent !important; border:1px solid #333 !important; color:#ccc !important; padding:0.9rem !important}
-          .zs-auth-form .zs-auth-or{margin:1.2rem 0 !important}
-          .zs-auth-form .zs-auth-fields{gap:0.75rem !important}
-          .zs-auth-form .zs-auth-input{background:#1c1c1c !important; border:1px solid #2a2a2a !important; padding:0.95rem 1.4rem !important}
-          .zs-auth-form .zs-auth-input::placeholder{color:#777}
-          .zs-auth-form .zs-auth-hint{font-size:0.78rem !important}
-          .zs-auth-signup .zs-auth-terms{font-size:0.82rem !important; padding:0 0.2rem}
-          .zs-auth-form .zs-auth-submit{padding:1.15rem !important; font-weight:700 !important; font-size:1.05rem !important; margin-top:0.5rem}
-          .zs-auth-form .zs-auth-toggle{margin-top:1.3rem !important; font-size:0.92rem !important}
-          .zs-auth-form .zs-auth-legal{padding-top:1.6rem}
-        }
-      `}</style>
-      <div className="zs-auth-card" style={{ display: "flex", width: "100%", maxWidth: 1080, borderRadius: 16, overflow: "hidden", border: "1px solid #1e1e1e", background: "#000" }}>
-        <div className="zs-auth-left" style={{
-          flex: "1 1 52%", margin: 10, borderRadius: 14, position: "relative",
-          background: "linear-gradient(180deg, #b18cff 0%, #7c3aed 28%, #2e1065 62%, #0a0618 100%)",
-          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end",
-          padding: "2.5rem 2rem", boxSizing: "border-box", textAlign: "center",
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem" }}>
-            <img src="/zerosweep-logo.png" alt="" width={26} height={26} style={{ width: 26, height: 26, borderRadius: 7, objectFit: "cover" }} />
-            <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>ZeroSweep</span>
-          </div>
-          <h1 style={{ fontSize: "1.9rem", fontWeight: 700, margin: "0 0 0.6rem" }}>Get Started with Us</h1>
-          <p style={{ color: "rgba(255,255,255,0.75)", fontSize: "0.9rem", margin: "0 0 1.8rem", maxWidth: 340, lineHeight: 1.5 }}>
-            Complete these easy steps to {isLogin ? "sign in to" : "register"} your account.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", width: "100%", maxWidth: 340 }}>
-            {steps.map((s, i) => (
-              <div key={s} style={{
-                display: "flex", alignItems: "center", gap: "0.7rem", padding: "0.8rem 1rem", borderRadius: 10,
-                background: i === 0 ? "#fff" : "rgba(255,255,255,0.08)",
-                color: i === 0 ? "#000" : "rgba(255,255,255,0.65)",
-                fontSize: "0.875rem", fontWeight: i === 0 ? 600 : 400, textAlign: "left",
-              }}>
-                <span style={{
-                  width: 20, height: 20, borderRadius: "50%", flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", fontWeight: 700,
-                  background: i === 0 ? "#000" : "rgba(255,255,255,0.15)", color: "#fff",
-                }}>{i + 1}</span>
-                {s}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className={isLogin ? "zs-auth-form zs-auth-login" : "zs-auth-form zs-auth-signup"} style={{ flex: "1 1 48%", display: "flex", flexDirection: "column", justifyContent: "center", padding: "2.5rem 2.2rem", boxSizing: "border-box" }}>
-          <img className="zs-auth-mobile-icon" src="/zerosweep-logo.png" alt="ZeroSweep" width={56} height={56} />
-          <h2 className="zs-auth-title" style={{ fontSize: "1.45rem", fontWeight: 700, margin: "0 0 0.45rem", textAlign: "center" }}>
-            {isLogin ? (isMobile ? "Welcome back" : "Sign In Account") : (isMobile ? "Create account" : "Sign Up Account")}
-          </h2>
-          <p className="zs-auth-subtitle" style={{ color: "#999", fontSize: "0.85rem", margin: "0 0 1.6rem", textAlign: "center" }}>
-            {isLogin
-              ? (isMobile ? "Sign in to your account" : "Enter your details to sign in to your account.")
-              : (isMobile ? "Sign up to ZeroSweep" : "Enter your personal data to create your account.")}
-          </p>
-
-          {googleEnabled ? (
-            <>
-              <div style={{ display: "flex", gap: "0.7rem" }}>
-                <a className="zs-auth-google" href="/api/v1/auth/google" style={socialBtn}>
-                  <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-                  {isMobile ? "Continue with Google" : "Google"}
-                </a>
-              </div>
-              <div className="zs-auth-or" style={{ display: "flex", alignItems: "center", gap: "0.8rem", margin: "1.3rem 0" }}>
-                <span style={{ flex: 1, height: 1, background: "#262626" }} />
-                <span style={{ color: "#777", fontSize: "0.8rem" }}>Or</span>
-                <span style={{ flex: 1, height: 1, background: "#262626" }} />
-              </div>
-            </>
-          ) : null}
-
-          {!isLogin && signupsEnabled === false ? (
-            <div style={{ textAlign: "center", color: "#bbb", fontSize: "0.9rem", lineHeight: 1.6 }}>
-              <p>Sign-up is <strong style={{ color: "#fff" }}>closed right now</strong>.</p>
-              <p>Existing accounts can sign in. <Link href="/invite" style={{ color: "#fff", textDecoration: "underline" }}>I have an invitation</Link></p>
+    <div className="zsa-root">
+      <style>{CSS}</style>
+      <main className="zsa-main">
+        {/* Left column: hero (desktop only) */}
+        <section className="zsa-hero">
+          <video autoPlay muted loop playsInline poster="/auth-aurora-poster.jpg" aria-hidden="true">
+            <source src="/auth-aurora.mp4" type="video/mp4" />
+          </video>
+          <div className="zsa-hero-content">
+            <div className="zsa-hero-child zsa-hero-brand" style={{ animationDelay: "0.2s" }}>
+              <span className="zsa-logo-tile" style={{ width: 40, height: 40, borderRadius: 12 }}>
+                <img src="/zerosweep-logo.png" alt="ZeroSweep logo" />
+              </span>
+              <span>ZeroSweep</span>
             </div>
-          ) : (
-            <form className="zs-auth-fields" onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              {!isLogin ? (
-                <>
-                  <div style={{ display: "flex", gap: "0.7rem" }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <label style={label} htmlFor="zs-first-name">First Name</label>
-                      <input className="zs-auth-input" id="zs-first-name" style={input} value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={isMobile ? "First name" : "eg. Alex"} required autoComplete="given-name" />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <label style={label} htmlFor="zs-last-name">Last Name</label>
-                      <input className="zs-auth-input" id="zs-last-name" style={input} value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={isMobile ? "Last name" : "eg. Carter"} required autoComplete="family-name" />
-                    </div>
+            <div className="zsa-hero-child zsa-hero-head" style={{ animationDelay: "0.35s" }}>
+              <h1>{isLogin ? "Welcome to ZeroSweep" : "Join ZeroSweep"}</h1>
+              <p>{isLogin ? "Your targets, scans and reports are waiting." : "Follow these 3 quick steps to start scanning."}</p>
+            </div>
+            <div className="zsa-steps">
+              {STEPS.map((s, i) => (
+                <div key={s} className="zsa-hero-child" style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
+                  <div className={`zsa-step ${i === 0 ? "zsa-step-active" : "zsa-step-idle"}`}>
+                    <span className="zsa-step-num">{i + 1}</span>
+                    {s}
                   </div>
-                  <div>
-                    <label style={label} htmlFor="zs-org">Organization</label>
-                    <input className="zs-auth-input" id="zs-org" style={input} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder={isMobile ? "Organization" : "eg. Your workspace"} required autoComplete="organization" />
-                  </div>
-                </>
-              ) : null}
-              <div>
-                <label style={label} htmlFor="zs-email">Email</label>
-                <input className="zs-auth-input" id="zs-email" style={input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={isMobile ? "Email" : "eg. you@example.com"} required autoComplete="email" />
-              </div>
-              <div>
-                <label style={label} htmlFor="zs-password">Password</label>
-                <input className="zs-auth-input" id="zs-password" style={input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isMobile ? "Password" : "Enter your password"} required autoComplete={isLogin ? "current-password" : "new-password"} />
-                {!isLogin ? <p className="zs-auth-hint" style={{ color: "#777", fontSize: "0.78rem", margin: "0.45rem 0 0" }}>Must be at least 8 characters.</p> : null}
-              </div>
-              {!isLogin ? (
-                <label className="zs-auth-terms" style={{ display: "flex", gap: "0.55rem", alignItems: "flex-start", fontSize: "0.82rem", color: "#bbb", lineHeight: 1.5 }}>
-                  <input className="zs-auth-check" type="checkbox" checked={ageConfirmed} onChange={(e) => setAgeConfirmed(e.target.checked)} required style={{ marginTop: 3 }} />
-                  <span>I am 18 or older and I accept the <Link href="/legal/terms" style={{ color: "#fff" }}>Terms</Link> and <Link href="/legal/privacy" style={{ color: "#fff" }}>Privacy Policy</Link>.</span>
-                </label>
-              ) : null}
-              {error ? <p className="zs-auth-error" role="alert" style={{ color: "#f87171", fontSize: "0.85rem", margin: 0 }}>{error}</p> : null}
-              <button className="zs-auth-submit" type="submit" disabled={busy} style={primaryBtn}>
-                {busy ? "Please wait..." : isLogin ? "Sign In" : "Sign Up"}
-              </button>
-            </form>
-          )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-          <p className="zs-auth-toggle" style={{ textAlign: "center", color: "#999", fontSize: "0.85rem", marginTop: "1.4rem" }}>
-            {isLogin ? (
-              <>Don&apos;t have an account?{" "}
-                {signupsEnabled || isMobile ? (
-                  <button type="button" onClick={() => switchMode(false)} style={{ color: "#fff", fontWeight: 600, background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "inherit", fontFamily: "inherit" }}>Sign Up</button>
-                ) : <span style={{ color: "#fff", fontWeight: 600 }}>Sign-up is not open yet</span>}
+        {/* Right column: form */}
+        <section className="zsa-form-section">
+          <div className="zsa-mobile-logo">
+            <span className="zsa-logo-tile" style={{ width: 36, height: 36, borderRadius: 10 }}>
+              <img src="/zerosweep-logo.png" alt="ZeroSweep logo" />
+            </span>
+          </div>
+
+          <div className="zsa-form">
+            <div className="zsa-head">
+              <h2>{isLogin ? "Welcome Back" : "Create New Profile"}</h2>
+              <p>{isLogin ? "Sign in to your ZeroSweep account." : "Input your basic details to begin the journey."}</p>
+            </div>
+
+            {googleEnabled || GITHUB_SIGNIN_ENABLED ? (
+              <>
+                <div className="zsa-social">
+                  {googleEnabled ? (
+                    <a className="zsa-social-btn" href="/api/v1/auth/google">
+                      <GoogleIcon /> Google
+                    </a>
+                  ) : null}
+                  {GITHUB_SIGNIN_ENABLED ? (
+                    <a className="zsa-social-btn" href="/api/v1/auth/github">
+                      <GithubIcon /> Github
+                    </a>
+                  ) : null}
+                </div>
+                <div className="zsa-divider">
+                  <div className="zsa-divider-line" />
+                  <span>Or</span>
+                  <div className="zsa-divider-line" />
+                </div>
               </>
+            ) : null}
+
+            {!isLogin && signupsEnabled === false ? (
+              <div className="zsa-closed">
+                <p>Sign-up is <strong>closed right now</strong>.</p>
+                <p>Existing accounts can sign in. <Link href="/invite">I have an invitation</Link></p>
+              </div>
             ) : (
-              <>Already have an account?{" "}
-                <button type="button" onClick={() => switchMode(true)} style={{ color: "#fff", fontWeight: 600, background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "inherit", fontFamily: "inherit" }}>Log in</button>
-              </>
+              <form className="zsa-fields" onSubmit={onSubmit}>
+                {!isLogin ? (
+                  <>
+                    <div className="zsa-grid2">
+                      <div className="zsa-field">
+                        <label htmlFor="zs-first-name">First Name</label>
+                        <input className="zsa-input" id="zs-first-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Jane" required autoComplete="given-name" />
+                      </div>
+                      <div className="zsa-field">
+                        <label htmlFor="zs-last-name">Last Name</label>
+                        <input className="zsa-input" id="zs-last-name" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" required autoComplete="family-name" />
+                      </div>
+                    </div>
+                    <div className="zsa-field">
+                      <label htmlFor="zs-org">Organization</label>
+                      <input className="zsa-input" id="zs-org" value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder="Your company or workspace" required autoComplete="organization" />
+                    </div>
+                  </>
+                ) : null}
+                <div className="zsa-field">
+                  <label htmlFor="zs-email">Email</label>
+                  <input className="zsa-input" id="zs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jane@example.com" required autoComplete="email" />
+                </div>
+                <div className="zsa-field">
+                  <label htmlFor="zs-password">Password</label>
+                  <div className="zsa-pw-wrap">
+                    <input
+                      className="zsa-input"
+                      id="zs-password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={isLogin ? "Enter your password" : "Create a password"}
+                      required
+                      autoComplete={isLogin ? "current-password" : "new-password"}
+                    />
+                    <button
+                      type="button"
+                      className="zsa-eye"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label="Toggle password visibility"
+                    >
+                      <EyeIcon off={showPassword} />
+                    </button>
+                  </div>
+                  {!isLogin ? <p className="zsa-hint">Requires at least 8 symbols.</p> : null}
+                </div>
+                {!isLogin ? (
+                  <label className="zsa-check-row">
+                    <input
+                      className="zsa-check"
+                      type="checkbox"
+                      checked={ageConfirmed}
+                      onChange={(e) => setAgeConfirmed(e.target.checked)}
+                      required
+                    />
+                    <span>
+                      I confirm I am 18 years or older and agree to the{" "}
+                      <Link href="/legal/terms" target="_blank" rel="noopener">Terms of Service</Link> and{" "}
+                      <Link href="/legal/privacy" target="_blank" rel="noopener">Privacy Policy</Link>
+                    </span>
+                  </label>
+                ) : (
+                  <label className="zsa-check-row zsa-remember">
+                    <input
+                      className="zsa-check"
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                    />
+                    <span>Remember me</span>
+                  </label>
+                )}
+                {error ? <p className="zsa-error" role="alert">{error}</p> : null}
+                <button className="zsa-submit" type="submit" disabled={submitDisabled}>
+                  {busy ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
+                </button>
+              </form>
             )}
-          </p>
 
-          <div className="zs-auth-legal" style={{ marginTop: "1.2rem", fontSize: "0.72rem", color: "#666", lineHeight: 1.5, textAlign: "center" }}>
-            Authorized VAPT platform — only assess targets you own or have explicit permission to test.
-            <div style={{ marginTop: "0.5rem", display: "flex", gap: "0.9rem", justifyContent: "center", flexWrap: "wrap" }}>
-              <Link href="/legal/terms" style={{ color: "#888", textDecoration: "underline" }}>Terms</Link>
-              <Link href="/legal/privacy" style={{ color: "#888", textDecoration: "underline" }}>Privacy</Link>
-              <Link className="zs-auth-legal-extra" href="/legal/acceptable-use" style={{ color: "#888", textDecoration: "underline" }}>Acceptable Use</Link>
-              <Link className="zs-auth-legal-extra" href="/legal/security" style={{ color: "#888", textDecoration: "underline" }}>Security</Link>
+            <p className="zsa-toggle">
+              {isLogin ? (
+                <>New to ZeroSweep?{" "}
+                  {signupsEnabled || isMobile ? (
+                    <button type="button" onClick={() => switchMode(false)}>Create account</button>
+                  ) : <span style={{ color: "#fff", fontWeight: 500 }}>Sign-up is not open yet</span>}
+                </>
+              ) : (
+                <>Member of the team?{" "}
+                  <button type="button" onClick={() => switchMode(true)}>Log in</button>
+                </>
+              )}
+            </p>
+
+            <div className="zsa-legal">
+              Authorized VAPT platform — only assess targets you own or have explicit permission to test.
+              <div className="zsa-legal-links">
+                <Link href="/legal/terms">Terms</Link>
+                <Link href="/legal/privacy">Privacy</Link>
+                <Link href="/legal/acceptable-use">Acceptable Use</Link>
+                <Link href="/legal/security">Security</Link>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }
