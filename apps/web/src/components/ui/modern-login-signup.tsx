@@ -72,9 +72,6 @@ const CSS = `
 .zsa-toggle{text-align:center;font-size:14px;color:rgba(255,255,255,0.4);margin:0}
 .zsa-toggle button{color:#fff;font-weight:500;background:none;border:none;padding:0;cursor:pointer;font-size:inherit;font-family:inherit}
 .zsa-toggle button:hover{text-decoration:underline}
-.zsa-legal{font-size:11px;color:#555;line-height:1.5;text-align:center}
-.zsa-legal-links{margin-top:8px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.zsa-legal a{color:#666;text-decoration:underline}
 @keyframes zsaFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @keyframes zsaFadeIn{from{opacity:0}to{opacity:1}}
 @media (min-width:640px){
@@ -116,7 +113,6 @@ const CSS = `
 .zsa-signup .zsa-head p{margin-top:6px}
 .zsa-signup .zsa-hint{margin-top:6px}
 .zsa-signup .zsa-submit{margin-top:4px}
-.zsa-signup .zsa-legal-links{margin-top:6px}
 .zsa-signup-mode .zsa-mobile-logo{margin-bottom:16px}
 @media (max-width:1023px){
   .zsa-form-section.zsa-signup-mode{padding-top:20px;padding-bottom:20px}
@@ -396,16 +392,6 @@ export default function Component() {
                 </>
               )}
             </p>
-
-            <div className="zsa-legal">
-              Authorized VAPT platform — only assess targets you own or have explicit permission to test.
-              <div className="zsa-legal-links">
-                <Link href="/legal/terms">Terms</Link>
-                <Link href="/legal/privacy">Privacy</Link>
-                <Link href="/legal/acceptable-use">Acceptable Use</Link>
-                <Link href="/legal/security">Security</Link>
-              </div>
-            </div>
           </div>
         </section>
       </main>
