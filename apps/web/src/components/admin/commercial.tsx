@@ -8,7 +8,8 @@ import { FeaturesPanel } from "./features-panel";
 import { formatCount, humanize } from "./format";
 import { LicensesPanel } from "./licenses-panel";
 import { PlansPanel } from "./plans-panel";
-import { Button, Callout, Card, Kpi, KpiGrid, PageTitle, Pill, TabLabel, Tabs } from "./primitives";
+import { AlertIcon, ClockIcon, CoinIcon, KeyIcon, LayersIcon } from "./icons";
+import { Button, Callout, Card, Group, Kpi, KpiGrid, PageTitle, Pill, TabLabel, Tabs } from "./primitives";
 import { ForbiddenBlock } from "./states";
 import { SubscriptionsPanel } from "./subscriptions-panel";
 import { UsagePanel } from "./usage-panel";
@@ -54,35 +55,42 @@ export function CommercialScreen({ initialTab = "plans" }: { initialTab?: Commer
     <div>
       <PageTitle
         title="Plans & licenses"
-        lead="What each organization may use and how it is paid for: plans and their versions, subscriptions and trials, installed licenses, usage, quota overrides, billing, and the feature registry. Only the things the API enforces are described as enforced."
-        actions={<Button onClick={data.reload.all} disabled={loading}>Refresh</Button>}
+        lead="Plans, subscriptions, licenses, usage and billing."
+        more="What each organization may use and how it is paid for: plans and their versions, subscriptions and trials, installed licenses, usage, quota overrides, billing, and the feature registry. Only the things the API enforces are described as enforced."
+        actions={<Button variant="primary" onClick={data.reload.all} disabled={loading}>Refresh</Button>}
       />
       {closed ? (
         <Card><ForbiddenBlock /></Card>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-8">
+          <Group label="At a glance">
           <KpiGrid count={5}>
             <Kpi
+              icon={LayersIcon}
               label="Release"
               value={rel ? <span className="break-all text-xl min-[480px]:text-2xl">{rel.version}</span> : dash}
               foot={rel ? <span>{modeLabel(rel.productMode)} mode</span> : null}
             />
             <Kpi
+              icon={CoinIcon}
               label="Billing"
               value={rel ? <span className="text-xl min-[480px]:text-2xl">{billingLabel(rel.billing.status)}</span> : dash}
               foot={rel ? <span>{rel.billing.provider ? `Provider: ${humanize(rel.billing.provider)}` : "No provider"}</span> : null}
             />
             <Kpi
+              icon={KeyIcon}
               label="Licensing"
               value={rel ? (rel.licensingEnabled ? "On" : "Off") : dash}
               foot={rel ? <span>{rel.licensingEnabled ? "Signed licenses are verified" : "No verification key configured"}</span> : null}
             />
             <Kpi
+              icon={AlertIcon}
               label="Past due"
               value={pastDue !== null ? <span className={pastDue > 0 ? "text-zs-warn" : undefined}>{formatCount(pastDue)}</span> : dash}
               foot={subs ? <span>of {formatCount(subs.length)} subscriptions loaded</span> : null}
             />
             <Kpi
+              icon={ClockIcon}
               label="Overdue trials"
               value={overdue !== null ? <span className={overdue > 0 ? "text-zs-warn" : undefined}>{formatCount(overdue)}</span> : dash}
               foot={
@@ -99,7 +107,9 @@ export function CommercialScreen({ initialTab = "plans" }: { initialTab?: Commer
               <button type="button" onClick={data.reload.release} className="underline underline-offset-2 hover:text-zs-text">Retry</button>
             </Callout>
           ) : null}
+          </Group>
 
+          <Group label="Plans, licenses and billing">
           <Tabs label="Plans & licenses sections" idPrefix={ID} tabs={tabs} value={tab} onChange={setTab} surface="page" />
           <div role="tabpanel" id={`${ID}-panel-${tab}`} aria-labelledby={`${ID}-tab-${tab}`} tabIndex={-1}>
             {tab === "plans" ? <PlansPanel data={data} /> : null}
@@ -109,6 +119,7 @@ export function CommercialScreen({ initialTab = "plans" }: { initialTab?: Commer
             {tab === "billing" ? <BillingPanel data={data} /> : null}
             {tab === "features" ? <FeaturesPanel /> : null}
           </div>
+          </Group>
         </div>
       )}
     </div>

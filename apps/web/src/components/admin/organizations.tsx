@@ -7,7 +7,8 @@ import { formatCount, formatDate, humanize, shortId } from "./format";
 import {
   LIFECYCLE_STATES, LIFECYCLE_TRANSITIONS, MOVE_NOTES, REACTIVATABLE, isLifecycleState, lifecycleTone,
 } from "./lifecycle";
-import { Button, Callout, Card, CardHead, chipClass, Kpi, KpiGrid, Mono, PageTitle, Pill, Src, TableWrap, Td, TextInput, Th } from "./primitives";
+import { AlertIcon, BuildingIcon, CheckIcon, ShieldCheckIcon } from "./icons";
+import { Button, Callout, Card, CardHead, chipClass, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, Src, TableWrap, Td, TextInput, Th } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { OrgDetail, OrgRow } from "./types";
 import { postJson, useAction, useAdminData } from "./use-admin-data";
@@ -61,23 +62,28 @@ export function OrganizationsScreen() {
     <div>
       <PageTitle
         title="Organizations"
-        lead="Tenant organizations on this deployment, with their lifecycle, plan and legal-hold state. Metadata only: no member passwords, integration secrets, findings or customer content."
-        actions={<Button onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
+        lead="Tenant organizations, with lifecycle, plan and legal-hold state."
+        more="Tenant organizations on this deployment, with their lifecycle, plan and legal-hold state. Metadata only: no member passwords, integration secrets, findings or customer content."
+        actions={<Button variant="primary" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
       />
-      <div className="grid gap-4">
+      <div className="grid gap-8">
+        <Group label="At a glance">
         <KpiGrid count={4}>
-          <Kpi label="Organizations" value={items ? formatCount(stats.total) : dash}
+          <Kpi icon={BuildingIcon} href="#org-directory" to="the organization list" label="Organizations" value={items ? formatCount(stats.total) : dash}
             foot={items && items.length >= LIST_CAP ? <span>The {LIST_CAP} most recent</span> : null} />
-          <Kpi label="Active" value={items ? formatCount(stats.active) : dash} />
-          <Kpi label="Not active" value={items ? formatCount(notActive) : dash}
+          <Kpi icon={CheckIcon} label="Active" value={items ? formatCount(stats.active) : dash} />
+          <Kpi icon={AlertIcon} label="Not active" value={items ? formatCount(notActive) : dash}
             foot={items ? <span>{stats.suspended} suspended · {stats.cancelling} cancelling · {stats.retention} in retention</span> : null} />
-          <Kpi label="Legal hold" value={items ? formatCount(stats.hold) : dash}
+          <Kpi icon={ShieldCheckIcon} label="Legal hold" value={items ? formatCount(stats.hold) : dash}
             foot={items ? <span>Deletion is blocked until a hold is released</span> : null} />
         </KpiGrid>
+        </Group>
 
-        <div className="flex flex-wrap items-start gap-4">
+        <Group label="Directory">
+        <div id="org-directory" className="flex scroll-mt-4 flex-wrap items-start gap-4">
           <Card padded={false} labelledBy="h-orgs" className="flex-[3_1_560px] max-w-full">
             <CardHead
+              level={3}
               className="p-5 pb-4"
               id="h-orgs"
               title="Organizations"
@@ -162,6 +168,7 @@ export function OrganizationsScreen() {
 
           {selected ? <OrganizationDetail key={selected} id={selected} onClose={() => setSelected(null)} onChanged={list.reload} /> : null}
         </div>
+        </Group>
       </div>
     </div>
   );

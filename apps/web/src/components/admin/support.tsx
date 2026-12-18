@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { Chips } from "./commercial-bits";
 import { LIST_CAP } from "./commercial-data";
 import { formatCount, formatDateTimeUtc, formatRelative, shortId } from "./format";
-import { Button, Callout, Card, CardHead, Kpi, KpiGrid, Mono, PageTitle, Pill, TableWrap, Td, TextInput, Th } from "./primitives";
+import { AlertIcon, CheckIcon, ClockIcon, ShieldCheckIcon } from "./icons";
+import { Button, Callout, Card, CardHead, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, TableWrap, Td, TextInput, Th } from "./primitives";
 import { EmptyBlock, ForbiddenBlock, Section, Skeleton } from "./states";
 import { effectiveSession, sessionLabel, sessionTone } from "./support-info";
 import { SessionDetail } from "./support-detail";
@@ -54,27 +55,32 @@ export function SupportScreen() {
     <div>
       <PageTitle
         title="Support access & audit"
-        lead="Time-boxed operator access to a tenant, and the audit trail behind it. An operator asks, an OWNER or ADMIN of that organization approves, and the window closes at its expiry. Metadata only."
-        actions={<Button onClick={() => { sessions.reload(); orgs.reload(); }} disabled={sessions.state.status === "loading"}>Refresh</Button>}
+        lead="Time-boxed operator access to a tenant, and its audit trail."
+        more="Time-boxed operator access to a tenant, and the audit trail behind it. An operator asks, an OWNER or ADMIN of that organization approves, and the window closes at its expiry. Metadata only."
+        actions={<Button variant="primary" onClick={() => { sessions.reload(); orgs.reload(); }} disabled={sessions.state.status === "loading"}>Refresh</Button>}
       />
       {closed ? (
         <Card><ForbiddenBlock /></Card>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-8">
+          <Group label="At a glance">
           <KpiGrid count={4}>
-            <Kpi label="Active now" value={count("ACTIVE") !== null ? formatCount(count("ACTIVE")) : dash} foot={<span>Approved and inside the window</span>} />
+            <Kpi icon={ShieldCheckIcon} href="#support-sessions" to="the sessions" label="Active now" value={count("ACTIVE") !== null ? formatCount(count("ACTIVE")) : dash} foot={<span>Approved and inside the window</span>} />
             <Kpi
+              icon={ClockIcon}
               label="Awaiting approval"
               value={count("PENDING_APPROVAL") !== null ? formatCount(count("PENDING_APPROVAL")) : dash}
               foot={<span>Grant nothing until a tenant approves</span>}
             />
             <Kpi
-              label="Past their window, still open"
+              icon={AlertIcon}
+              label="Expired, still open"
               value={staleOpen !== null ? <span className={staleOpen > 0 ? "text-zs-warn" : undefined}>{formatCount(staleOpen)}</span> : dash}
               foot={<span>{staleOpen === null ? "Not loaded" : staleOpen > 0 ? "Close each record to match reality" : "Nothing stale"}</span>}
             />
-            <Kpi label="Sessions loaded" value={items ? formatCount(items.length) : dash} foot={items && items.length >= LIST_CAP ? <span>The API lists the {LIST_CAP} newest</span> : null} />
+            <Kpi icon={CheckIcon} label="Sessions loaded" value={items ? formatCount(items.length) : dash} foot={items && items.length >= LIST_CAP ? <span>The API lists the {LIST_CAP} newest</span> : null} />
           </KpiGrid>
+          </Group>
 
           {notice ? (
             <Callout tone="ok">
@@ -85,10 +91,12 @@ export function SupportScreen() {
             </Callout>
           ) : null}
 
-          <div className="flex flex-wrap items-start gap-4">
+          <Group label="Sessions">
+          <div id="support-sessions" className="flex scroll-mt-4 flex-wrap items-start gap-4">
             <div className="min-w-0 flex-[3_1_480px] max-w-full">
               <Card padded={false} labelledBy="h-sessions">
                 <CardHead
+                  level={3}
                   className="p-5 pb-4"
                   id="h-sessions"
                   title="Support sessions"
@@ -178,6 +186,8 @@ export function SupportScreen() {
               </div>
             ) : null}
           </div>
+          </Group>
+          <Group label="Request access">
           <RequestForm
             orgs={orgList}
             orgsReady={orgs.state.status === "ready"}
@@ -189,6 +199,7 @@ export function SupportScreen() {
             }}
           />
           <HowItWorks />
+          </Group>
         </div>
       )}
     </div>

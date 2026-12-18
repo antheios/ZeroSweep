@@ -7,7 +7,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatRelative } from "./format";
-import { ArrowUpRightIcon } from "./icons";
+import { ArrowUpRightIcon, type IconProps } from "./icons";
 import { EdgeFade, useScrollEdges } from "./scroll-x";
 
 /**
@@ -101,19 +101,44 @@ export function SectionLabel({ children, id, right }: { children: ReactNode; id?
   );
 }
 
+/** A SectionLabel and the cards it names: the unit every screen is built from, so the gap under a label and between groups is the same everywhere. */
+export function Group({ label, id, right, children }: { label: string; id?: string; right?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="grid gap-3">
+      <SectionLabel id={id} right={right}>{label}</SectionLabel>
+      {children}
+    </div>
+  );
+}
+
 /** An audit code or other identifier inside a sentence, set as inline code. */
 export function Src({ children }: { children: ReactNode }) {
   return <span className="inline-flex max-w-full items-center break-all rounded-md bg-zs-inset px-1.5 py-px font-mono text-xs leading-snug text-zs-muted">{children}</span>;
 }
 
-export function PageTitle({ title, lead, actions }: { title: string; lead?: ReactNode; actions?: ReactNode }) {
+/**
+ * The top of a screen: the title, one line saying what the screen is, and the actions. What a screen has to explain beyond
+ * that (what it does not show, how its actions are checked) goes in `more`, a closed "About this screen" note, so the
+ * explanation is one tap away and does not push the first figures off a phone.
+ */
+export function PageTitle({ title, lead, more, actions }: { title: string; lead?: ReactNode; more?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0 max-w-[640px] max-sm:w-full">
         <h1 className="text-[26px] font-normal leading-tight tracking-[-0.02em] text-zs-text text-balance md:text-[30px]">{title}</h1>
         {lead ? <p className="mt-1.5 max-w-[640px] text-sm leading-relaxed text-zs-muted">{lead}</p> : null}
+        {more ? (
+          <details className="group mt-1 max-w-[640px]">
+            <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-md text-xs text-zs-muted transition-colors duration-150 ease-out hover:text-zs-text motion-reduce:transition-none [&::-webkit-details-marker]:hidden [@media(pointer:coarse)]:min-h-11">
+              About this screen
+              <span aria-hidden="true" className="text-xs group-open:hidden">▾</span>
+              <span aria-hidden="true" className="hidden text-xs group-open:inline">▴</span>
+            </summary>
+            <div className="grid gap-2 pb-1 text-sm leading-relaxed text-zs-muted">{more}</div>
+          </details>
+        ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
@@ -127,7 +152,7 @@ export function PageTitle({ title, lead, actions }: { title: string; lead?: Reac
 const KPI_COLS = {
   3: "grid-cols-1 min-[900px]:grid-cols-3",
   4: "grid-cols-2 min-[1180px]:grid-cols-4",
-  5: "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2 min-[1280px]:grid-cols-5 min-[1280px]:[&>:last-child:nth-child(odd)]:col-span-1",
+  5: "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2 min-[1280px]:grid-cols-5 min-[1280px]:[&>:last-child:nth-child(odd)]:col-span-1 min-[1280px]:[&_.zs-kpi-value]:text-[28px]",
 } as const;
 export function KpiGrid({ count, children }: { count: keyof typeof KPI_COLS; children: ReactNode }) {
   return <div className={cn("grid gap-3 min-[480px]:gap-4", KPI_COLS[count])}>{children}</div>;
@@ -140,16 +165,34 @@ function figureSize(value: ReactNode, full: string, mid: string, small: string, 
 }
 
 /**
- * A stat card: the label, the figure, an optional change badge and a quiet line underneath. From 480 px the badge sits
- * at the label's right; on a phone the cards are too narrow for a long label and a badge side by side ("Organizations"
- * and "no baseline"), so the badge goes under the figure and every card keeps the same shape.
+ * A stat card, the same one on every screen: an icon and the label, a round arrow to where the figure comes from (when there
+ * is such a place), the figure with its change badge beside it, and a quiet line underneath.
+ *
+ * From 480 px the top row is icon, label and arrow, as on the Revenue screen. A phone's two-across cards are too narrow for
+ * that ("Organizations" and an arrow side by side split the word), so there the top row holds only the icon and the arrow and
+ * the label sits under it with the card's full width. The top row is as tall as the arrow whether or not there is one, so the
+ * figures of a row line up. The badge wraps under the figure when there is no room beside it.
  */
-export function Kpi({ label, value, delta, foot }: { label: string; value: ReactNode; delta?: ReactNode; foot?: ReactNode }) {
+export function Kpi({ label, value, delta, foot, icon: Icon, href, to }: {
+  label: string; value: ReactNode; delta?: ReactNode; foot?: ReactNode; icon?: (p: IconProps) => JSX.Element; href?: string; to?: string;
+}) {
+  const arrow = "col-start-2 row-start-1 inline-flex size-9 flex-none items-center justify-center justify-self-end rounded-full border border-[rgb(var(--zs-btn-line))] bg-zs-inset text-zs-muted transition-colors duration-150 ease-out hover:bg-zs-hover hover:text-zs-text motion-reduce:transition-none min-[480px]:col-start-3 [@media(pointer:coarse)]:size-11";
+  const decorated = Icon !== undefined || href !== undefined;
   return (
     <Card className="zs-kpi p-4 min-[480px]:p-5">
-      <p className="zs-kpi-label text-sm text-zs-muted">{label}</p>
-      <p className={cn("zs-kpi-value mt-3 font-normal leading-none tracking-[-0.02em] tabular-nums text-zs-text", figureSize(value, "text-[30px] min-[480px]:text-[28px]", "text-xl", "text-base", 8, 11))}>{value}</p>
-      {delta ? <div className="zs-kpi-delta mt-3">{delta}</div> : null}
+      <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 min-[480px]:grid-cols-[auto_1fr_auto]">
+        {decorated ? <span className="col-start-1 row-start-1 flex min-h-9 items-center [@media(pointer:coarse)]:min-h-11">{Icon ? <Icon className="size-4 flex-none text-zs-muted" /> : null}</span> : null}
+        <p className={cn("zs-kpi-label min-w-0 break-words text-[13px] leading-snug text-zs-muted", decorated && "col-span-2 row-start-2 mt-1 min-[480px]:col-span-1 min-[480px]:col-start-2 min-[480px]:row-start-1 min-[480px]:mt-0")}>{label}</p>
+        {href ? (
+          href.startsWith("/")
+            ? <Link href={href} aria-label={`Go to ${to ?? label}`} className={arrow}><ArrowUpRightIcon width={16} height={16} /></Link>
+            : <a href={href} aria-label={`Go to ${to ?? label}`} className={arrow}><ArrowUpRightIcon width={16} height={16} /></a>
+        ) : null}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2 min-[480px]:mt-4">
+        <p className={cn("zs-kpi-value font-medium leading-none tracking-[-0.02em] tabular-nums text-zs-text", figureSize(value, "text-[30px] min-[480px]:text-[34px]", "text-[24px] min-[480px]:text-[28px]", "text-lg", 6, 10))}>{value}</p>
+        {delta ? <div className="zs-kpi-delta">{delta}</div> : null}
+      </div>
       {foot ? <div className="zs-kpi-foot mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums text-zs-muted">{foot}</div> : null}
     </Card>
   );

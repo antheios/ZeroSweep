@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { formatCount, formatRatio, formatTarget } from "./format";
-import { Button, Card, Pill } from "./primitives";
+import { Button, Card, Pill, SectionLabel } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import { sloLabel, sloTone } from "./tones";
 import type { SloItem } from "./types";
@@ -11,11 +11,9 @@ const UNMEASURED_KINDS = ["API_AVAILABILITY", "REPORT_GENERATION"];
 export function SloSection({ state, onRetry }: { state: LoadState<{ items: SloItem[] }>; onRetry: () => void }) {
   return (
     <section aria-labelledby="h-slo">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div>
-          <h2 id="h-slo" className="text-base font-semibold text-zs-text text-balance">Service level objectives</h2>
-          <p className="mt-1 text-sm text-zs-muted">Measured from persisted rows only. Where nothing was measured, the status says so and no figure is claimed.</p>
-        </div>
+      <div className="mb-3 grid gap-2">
+        <SectionLabel id="h-slo">Service level objectives</SectionLabel>
+        <p className="text-sm text-zs-muted">Measured from persisted rows only. Where nothing was measured, the status says so and no figure is claimed.</p>
       </div>
       <Section
         state={state}

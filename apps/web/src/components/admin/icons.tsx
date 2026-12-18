@@ -36,3 +36,7 @@ export const TriangleIcon = (props: IconProps) => (
     <path d="M4 1.2 7.4 6.8H.6L4 1.2Z" />
   </svg>
 );
+export const AlertIcon = icon(<><path d="M12 4.2 3.2 19.3h17.6L12 4.2Z" /><path d="M12 10v4.2M12 16.9v.1" /></>);
+export const ClockIcon = icon(<><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>);
+export const CheckIcon = icon(<><circle cx="12" cy="12" r="8.5" /><path d="m8.6 12.2 2.4 2.4 4.4-4.6" /></>);
+export const KeyIcon = icon(<><circle cx="8" cy="14" r="3.6" /><path d="m10.6 11.4 8.4-8.4M15.5 6.5l2.5 2.5M13 9l2 2" /></>);

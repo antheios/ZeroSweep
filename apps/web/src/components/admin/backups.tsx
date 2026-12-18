@@ -3,7 +3,8 @@
 import { Fragment, useState, type ChangeEvent } from "react";
 import { ConfirmPanel } from "./confirm-panel";
 import { formatBytes, formatDate, formatDuration, formatRelative, humanize, shortId } from "./format";
-import { Button, Callout, Card, CardHead, Field, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TableWrap, Td, TextInput, Th, When } from "./primitives";
+import { CheckIcon, ClockIcon, DatabaseIcon } from "./icons";
+import { Button, Callout, Card, CardHead, Field, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TableWrap, Td, TextInput, Th, When } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import { runStatusTone } from "./tones";
 import type { BackupRow, RestoreChecks, RestoreRow } from "./types";
@@ -84,17 +85,21 @@ export function BackupsScreen() {
     <div>
       <PageTitle
         title="Backups"
-        lead="Platform database backups and restore tests. Creating a backup does not prove it works: it is only trusted once a restore test into an isolated recovery database has passed."
-        actions={<Button onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
+        lead="Database backups and restore tests."
+        more="Platform database backups and restore tests. Creating a backup does not prove it works: it is only trusted once a restore test into an isolated recovery database has passed."
+        actions={<Button variant="primary" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
       />
-      <div className="grid gap-4">
+      <div className="grid gap-8">
+        <Group label="Status">
         <KpiGrid count={3}>
           <Kpi
+            icon={ClockIcon}
             label="Latest backup"
             value={items ? (latest ? formatRelative(latest.startedAt) : "None") : "—"}
             foot={latest ? <Pill tone={runStatusTone(latest.status)}>{humanize(latest.status)}</Pill> : items ? <span>No backup has been recorded</span> : null}
           />
           <Kpi
+            icon={CheckIcon}
             label="Latest completed backup"
             value={items ? (latestCompleted ? formatRelative(latestCompleted.startedAt) : "None") : "—"}
             foot={
@@ -104,14 +109,20 @@ export function BackupsScreen() {
             }
           />
           <Kpi
+            icon={DatabaseIcon}
+            href="#backup-history"
+            to="the backup history"
             label="Backups on record"
             value={items ? String(items.length) : "—"}
             foot={items && items.length >= 50 ? <span>Showing the 50 most recent</span> : null}
           />
         </KpiGrid>
+        </Group>
 
+        <Group label="Backups">
         <Card labelledBy="h-start">
           <CardHead
+            level={3}
             id="h-start"
             title="Start a backup"
             sub="Runs pg_dump, encrypts the dump with AES-256, records its SHA-256 checksum and stamps a retain-until date."
@@ -133,8 +144,9 @@ export function BackupsScreen() {
           </div>
         </Card>
 
-        <Card padded={false} labelledBy="h-backups">
+        <Card padded={false} labelledBy="h-backups" id="backup-history" className="scroll-mt-4">
           <CardHead
+            level={3}
             className="p-5 pb-4"
             id="h-backups"
             title="Backup history"
@@ -178,6 +190,7 @@ export function BackupsScreen() {
             }
           </Section>
         </Card>
+        </Group>
       </div>
     </div>
   );

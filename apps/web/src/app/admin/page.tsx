@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Delta, DonutCard, OrganizationsCard, UsersCard } from "@/components/admin/business";
 import { BarChart, dayLabel, sparkSummary } from "@/components/admin/charts";
 import { formatCount, formatDate, formatRelative, formatShare, humanize } from "@/components/admin/format";
-import { TriangleIcon } from "@/components/admin/icons";
-import { Button, Callout, Card, CardHead, Dot, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, type Tone } from "@/components/admin/primitives";
+import { BuildingIcon, PulseIcon, ShieldCheckIcon, TriangleIcon, UsersIcon } from "@/components/admin/icons";
+import { Button, Callout, Card, CardHead, Dot, Group, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, type Tone } from "@/components/admin/primitives";
 import { EmptyBlock, Section, Skeleton } from "@/components/admin/states";
 import { checkKeys, checkName, needsAttention, nodeHealth, overallStatus } from "@/components/admin/status-list";
 import type { DashboardData } from "@/components/admin/types";
@@ -134,6 +134,7 @@ function Activity({ d }: { d: DashboardData }) {
   return (
     <Card labelledBy="h-activity" className="flex flex-col">
       <CardHead
+        level={3}
         id="h-activity"
         title="Platform activity"
         right={options.length > 1 ? <Segmented scroll label="Series shown" value={shown} onChange={setSeries} options={options} /> : undefined}
@@ -179,7 +180,7 @@ function StatusMark({ tone, label }: { tone: Tone; label: string }) {
 function SystemStatus({ d, overall }: { d: DashboardData; overall: ReturnType<typeof overallStatus> }) {
   return (
     <Card labelledBy="h-status" className="flex flex-col">
-      <CardHead id="h-status" title="System status" sub={`Checked live · ${formatRelative(d.generatedAt)}`} right={<Pill tone={overall.tone}>{overall.text}</Pill>} />
+      <CardHead level={3} id="h-status" title="System status" sub={`Checked live · ${formatRelative(d.generatedAt)}`} right={<Pill tone={overall.tone}>{overall.text}</Pill>} />
       <ul aria-label="Services" className="mt-4 grid min-[1100px]:flex-1 min-[1100px]:auto-rows-fr">
         {checkKeys(d.health.checks).map((k) => {
           const h = nodeHealth(d.health.checks, k);
@@ -207,13 +208,13 @@ function Overview({ d, onRefresh }: { d: DashboardData; onRefresh: () => void })
   const windowFoot = (w: DashboardData["windows"]["users"]) => (
     <><span className="max-[479px]:basis-full">{formatCount(w.cur)} new in 7 days</span><span aria-hidden="true" className="max-[479px]:hidden">·</span><span className="max-[479px]:hidden">{formatCount(w.prev)} before</span></>
   );
-  const counted = (label: string, value: number, w: DashboardData["windows"]["users"]) => ({ label, value: formatCount(value), delta: <Delta w={w} />, foot: windowFoot(w) });
+  const counted = (label: string, value: number, w: DashboardData["windows"]["users"], icon: typeof BuildingIcon, href: string, to: string) => ({ label, value: formatCount(value), delta: <Delta w={w} />, foot: windowFoot(w), icon, href, to });
   // the stat cards lead with the platform's own counts; money and subscriptions are on the Revenue screen
   const kpis = [
-    counted("Organizations", d.counts.organizations, d.windows.organizations),
-    counted("Users", d.counts.users, d.windows.users),
-    counted("Scans", d.counts.scans, d.windows.scans),
-    counted("Findings", d.counts.findings, d.windows.findings),
+    counted("Organizations", d.counts.organizations, d.windows.organizations, BuildingIcon, "/admin/organizations", "the organizations"),
+    counted("Users", d.counts.users, d.windows.users, UsersIcon, "/admin/users", "the users"),
+    counted("Scans", d.counts.scans, d.windows.scans, PulseIcon, "#h-scan", "scans by status"),
+    counted("Findings", d.counts.findings, d.windows.findings, ShieldCheckIcon, "#h-sev", "findings by severity"),
   ];
   const overall = overallStatus(d.health.status);
   const attention = needsAttention(d.health.checks);
@@ -272,7 +273,7 @@ function Overview({ d, onRefresh }: { d: DashboardData; onRefresh: () => void })
     : [scans, findings];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-8">
       {attention.length > 0 ? (
         <Callout tone={attention[0].tone} title={`${attention.length} ${attention.length === 1 ? "service needs" : "services need"} attention`} action={<TextLink href="/admin/platform">Open Platform ops →</TextLink>}>
           {faults.map((g, i) => (
@@ -281,21 +282,24 @@ function Overview({ d, onRefresh }: { d: DashboardData; onRefresh: () => void })
         </Callout>
       ) : null}
 
-      <KpiGrid count={4}>
-        {kpis.map((k) => (
-          <Kpi key={k.label} label={k.label} value={k.value} delta={k.delta} foot={k.foot} />
-        ))}
-      </KpiGrid>
+      <Group label="Platform">
+        <KpiGrid count={4}>
+          {kpis.map((k) => (
+            <Kpi key={k.label} label={k.label} value={k.value} delta={k.delta} foot={k.foot} icon={k.icon} href={k.href} to={k.to} />
+          ))}
+        </KpiGrid>
 
-      <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1280px]:grid-cols-[minmax(0,1fr)_380px]">
-        <Activity d={d} />
-        <SystemStatus d={d} overall={overall} />
-      </div>
+        <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1280px]:grid-cols-[minmax(0,1fr)_380px]">
+          <Activity d={d} />
+          <SystemStatus d={d} overall={overall} />
+        </div>
+      </Group>
 
+      <Group label="Breakdown">
       <div className="grid gap-4 min-[720px]:grid-cols-2">
         {donuts}
         <Card padded={false} labelledBy="h-users" className="min-w-0 min-[720px]:col-span-2">
-          <CardHead className="p-5 pb-4" id="h-users" title="Recent users" right={<span className="text-sm text-zs-muted">{formatCount(d.counts.users)} total</span>} />
+          <CardHead level={3} className="p-5 pb-4" id="h-users" title="Recent users" right={<><span className="text-sm text-zs-muted">{formatCount(d.counts.users)} total</span><TextLink href="/admin/users">See all users →</TextLink></>} />
           {d.recentUsers.length === 0 ? <div className="px-5 pb-5"><EmptyBlock title="No users yet" action={<Button onClick={onRefresh}>Check again</Button>} /></div> : (
             <TableWrap label="Recent users" minWidth={760} compact>
               <thead><tr><Th>User</Th><Th>Organization</Th><Th>Role</Th><Th>Status</Th><Th>Joined</Th><Th>Last sign-in</Th></tr></thead>
@@ -318,6 +322,7 @@ function Overview({ d, onRefresh }: { d: DashboardData; onRefresh: () => void })
           )}
         </Card>
       </div>
+      </Group>
     </div>
   );
 }

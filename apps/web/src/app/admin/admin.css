@@ -182,32 +182,10 @@
 @media (pointer: coarse) { .zs-admin .zs-round { height: 44px; width: 44px; } }
 @media (prefers-reduced-motion: reduce) { .zs-admin .zs-round { transition: none; } }
 
-/* A stat card (Kpi in components/admin/primitives.tsx): label, figure, change badge, note. From 480 px the badge sits at
-   the label's right; on a phone the cards are too narrow for a long label and a badge side by side ("Organizations"
-   and "n/a"), so it goes under the figure and every card keeps the same shape. */
-.zs-admin .zs-kpi {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 8px;
-  align-content: start;
-  grid-template-areas: "label label" "value value" "delta delta" "foot foot";
-}
-.zs-admin .zs-kpi-label { grid-area: label; align-self: center; }
-.zs-admin .zs-kpi-value { grid-area: value; }
-.zs-admin .zs-kpi-delta { grid-area: delta; justify-self: start; }
-.zs-admin .zs-kpi-foot { grid-area: foot; }
-@media (min-width: 480px) {
-  .zs-admin .zs-kpi { grid-template-areas: "label delta" "value value" "foot foot"; }
-  .zs-admin .zs-kpi-delta { justify-self: end; align-self: center; margin-top: 0; }
-}
-
-/* On a phone the change badge is plain text and the figure, the change and the note read as one group: a pill under the figure
-   weighed as much as the figure itself and split it from its note. */
+/* A stat card (Kpi in components/admin/primitives.tsx) lays itself out. This keeps its change badge quiet on a phone, where it
+   sits under the figure and reads as one group with it and the note: a pill there weighed as much as the figure itself. */
 @media (max-width: 479px) {
-  .zs-admin .zs-kpi-value { margin-top: 10px; }
-  .zs-admin .zs-kpi-delta { margin-top: 8px; }
   .zs-admin .zs-kpi-delta > * { min-height: 0; padding: 0; background: transparent; font-weight: 500; }
-  .zs-admin .zs-kpi-foot { margin-top: 4px; }
 }
 /* a service that is down: the one pill in the status list, tinted */
 .zs-admin .zs-pill-alert { background: rgb(var(--zs-err) / 0.16); }

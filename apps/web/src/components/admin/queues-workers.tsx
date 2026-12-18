@@ -4,7 +4,8 @@ import { Fragment, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ConfirmPanel } from "./confirm-panel";
 import { formatAge, formatAgeCoarse, formatCount, humanize } from "./format";
-import { Button, Callout, Card, CardHead, chipClass, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TabLabel, TableWrap, Tabs, Td, Th } from "./primitives";
+import { AlertIcon, ClockIcon, LayersIcon, PulseIcon } from "./icons";
+import { Button, Callout, Card, CardHead, chipClass, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TabLabel, TableWrap, Tabs, Td, Th } from "./primitives";
 import { EmptyBlock, ForbiddenBlock, Section, Skeleton } from "./states";
 import { workerTone } from "./tones";
 import type { FailedJob, QueueRow, WorkerRow } from "./types";
@@ -58,30 +59,42 @@ export function QueuesWorkersScreen({ initialTab }: { initialTab: QueuesWorkersT
     <div>
       <PageTitle
         title="Queues & workers"
-        lead="Backlog and failed jobs across the governed queues, and the worker pools that drain them. Every action is audited, and a retry re-runs the worker's full authorization and scope checks — the admin plane never bypasses them."
-        actions={<Button onClick={refresh} disabled={queues.state.status === "loading" && workers.state.status === "loading"}>Refresh</Button>}
+        lead="Backlog and failed jobs, and the workers that drain them."
+        more="Backlog and failed jobs across the governed queues, and the worker pools that drain them. Every action is audited, and a retry re-runs the worker's full authorization and scope checks — the admin plane never bypasses them."
+        actions={<Button variant="primary" onClick={refresh} disabled={queues.state.status === "loading" && workers.state.status === "loading"}>Refresh</Button>}
       />
       {closed ? (
         <Card><ForbiddenBlock /></Card>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-8">
+          <Group label="Jobs and workers">
           <KpiGrid count={4}>
             <Kpi
+              icon={LayersIcon}
+              href="#queues-card"
+              to="the queues"
               label="Waiting jobs"
               value={haveCounts ? formatCount(sum("waiting")) : dash}
               foot={q ? <span>{unreadable > 0 ? `${unreadable} of ${q.length} queues could not be read` : `Across ${q.length} queues`}</span> : <span>Loading…</span>}
             />
             <Kpi
+              icon={PulseIcon}
               label="Active jobs"
               value={haveCounts ? formatCount(sum("active")) : dash}
               foot={haveCounts ? <span>{formatCount(sum("delayed"))} delayed</span> : null}
             />
             <Kpi
+              icon={AlertIcon}
+              href="#queues-card"
+              to="the queues"
               label="Failed jobs"
               value={haveCounts ? <span className={failedTotal > 0 ? "text-zs-err-t" : undefined}>{formatCount(failedTotal)}</span> : dash}
               foot={haveCounts ? <span>{failedTotal > 0 ? "Open a queue's failed jobs below" : "None retained"}</span> : null}
             />
             <Kpi
+              icon={ClockIcon}
+              href="#queues-card"
+              to="the workers"
               label="Workers online"
               value={w ? (w.length === 0 ? dash : `${online} of ${w.length}`) : dash}
               foot={
@@ -93,8 +106,10 @@ export function QueuesWorkersScreen({ initialTab }: { initialTab: QueuesWorkersT
               }
             />
           </KpiGrid>
+          </Group>
 
-          <Card padded={false}>
+          <Group label="Queues and workers">
+          <Card padded={false} id="queues-card" className="scroll-mt-4">
             <div className="px-5 pt-1">
               <Tabs
                 label="Queues and workers"
@@ -118,6 +133,7 @@ export function QueuesWorkersScreen({ initialTab }: { initialTab: QueuesWorkersT
           {selected ? (
             <FailedJobsCard key={selected} queue={selected} onClose={() => setSelected(null)} onChanged={queues.reload} />
           ) : null}
+          </Group>
         </div>
       )}
     </div>

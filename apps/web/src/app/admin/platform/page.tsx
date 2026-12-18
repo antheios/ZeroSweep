@@ -3,10 +3,11 @@
 import { DeploymentsCard } from "@/components/admin/deployments";
 import { formatAge, formatCount, formatRelative, humanize, shortCommit } from "@/components/admin/format";
 import { OperatorControls } from "@/components/admin/operator-controls";
-import { Button, Callout, Card, CardHead, Mono, PageTitle, Pill, TextLink, When } from "@/components/admin/primitives";
+import { DatabaseIcon, LayersIcon, PulseIcon } from "@/components/admin/icons";
+import { Button, Callout, Card, CardHead, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, TextLink, When } from "@/components/admin/primitives";
 import { SloSection } from "@/components/admin/slo-section";
 import { EmptyBlock, Section, Skeleton } from "@/components/admin/states";
-import { StatusList, overallStatus } from "@/components/admin/status-list";
+import { StatusList, needsAttention, overallStatus } from "@/components/admin/status-list";
 import { runStatusTone, storageTone } from "@/components/admin/tones";
 import type { DeploymentRecord, PlatformOverview, SloItem } from "@/components/admin/types";
 import { useAdminData } from "@/components/admin/use-admin-data";
@@ -42,27 +43,30 @@ export default function PlatformOpsPage() {
     <div>
       <PageTitle
         title="Platform operations"
-        lead="Deployment health, release identity, operator controls and measured service-level objectives for this installation. Every value is measured or persisted; nothing is estimated."
+        lead="Health, release, operator controls and service levels."
+        more="Deployment health, release identity, operator controls and measured service-level objectives for this installation. Every value is measured or persisted; nothing is estimated."
         actions={
           <>
-            {generatedAt ? <span className="text-xs tabular-nums text-zs-dim">Updated {formatRelative(generatedAt)}</span> : null}
-            <Button onClick={refresh} disabled={overview.state.status === "loading"}>Refresh</Button>
+            {generatedAt ? <span className="hidden text-sm tabular-nums text-zs-muted min-[480px]:inline">Updated {formatRelative(generatedAt)}</span> : null}
+            <Button variant="primary" onClick={refresh} disabled={overview.state.status === "loading"}>Refresh</Button>
           </>
         }
       />
-      <div className="grid gap-4">
+      <div className="grid gap-8">
         <Section state={overview.state} onRetry={overview.reload} loading={<OverviewSkeleton />}>
           {(o) => <OverviewRows o={o} onChanged={overview.reload} />}
         </Section>
         {closed ? null : (
           <>
             <SloSection state={slos.state} onRetry={slos.reload} />
-            <DeploymentsCard
-              state={deployments.state}
-              onRetry={deployments.reload}
-              environment={environment}
-              onRecorded={() => { deployments.reload(); overview.reload(); }}
-            />
+            <Group label="Release record">
+              <DeploymentsCard
+                state={deployments.state}
+                onRetry={deployments.reload}
+                environment={environment}
+                onRecorded={() => { deployments.reload(); overview.reload(); }}
+              />
+            </Group>
           </>
         )}
       </div>
@@ -88,11 +92,43 @@ function OverviewSkeleton() {
 
 function OverviewRows({ o, onChanged }: { o: PlatformOverview; onChanged: () => void }) {
   const overall = overallStatus(o.status);
+  const attention = needsAttention(o.checks).length;
+  const backup = o.backups.latest;
   return (
     <>
-      <div className="flex flex-wrap items-stretch gap-4">
+      <Group label="At a glance">
+        <KpiGrid count={3}>
+          <Kpi
+            icon={PulseIcon}
+            href="#platform-health"
+            to="the platform checks"
+            label="Platform status"
+            value={overall.text.charAt(0).toUpperCase() + overall.text.slice(1)}
+            foot={<span>{attention === 0 ? "No check needs attention" : `${attention} ${attention === 1 ? "check needs" : "checks need"} attention`}</span>}
+          />
+          <Kpi
+            icon={LayersIcon}
+            href="#platform-health"
+            to="the release"
+            label="Release"
+            value={o.release.version}
+            foot={<span>{o.release.environment} · {shortCommit(o.release.commit)}</span>}
+          />
+          <Kpi
+            icon={DatabaseIcon}
+            href="/admin/platform/backups"
+            to="the backups"
+            label="Latest backup"
+            value={backup ? formatRelative(backup.startedAt) : "None"}
+            foot={backup ? <span>{humanize(backup.status)} · {backup.encrypted ? "encrypted" : "not encrypted"}</span> : <span className="font-medium text-zs-warn">No backup recorded yet</span>}
+          />
+        </KpiGrid>
+      </Group>
+
+      <Group label="Health and release">
+      <div id="platform-health" className="flex scroll-mt-4 flex-wrap items-stretch gap-4">
         <Card labelledBy="h-status" className="flex-[1_1_280px]">
-          <CardHead id="h-status" title="Platform status" right={<Pill tone={overall.tone}>{overall.text}</Pill>} />
+          <CardHead level={3} id="h-status" title="Platform status" right={<Pill tone={overall.tone}>{overall.text}</Pill>} />
           <StatusList checks={o.checks} />
           <p className="mt-3 text-xs leading-relaxed text-zs-dim">
             “Not configured” means the check is skipped on this installation. It does not mean the service passed.
@@ -101,8 +137,12 @@ function OverviewRows({ o, onChanged }: { o: PlatformOverview; onChanged: () => 
         <ReleaseCard release={o.release} />
         <ConfigCard config={o.productionConfig} />
       </div>
-      <OperatorControls control={o.control} onChanged={onChanged} />
-      <InfrastructureRow o={o} onRefresh={onChanged} />
+      </Group>
+
+      <Group label="Operations">
+        <OperatorControls control={o.control} onChanged={onChanged} />
+        <InfrastructureRow o={o} onRefresh={onChanged} />
+      </Group>
     </>
   );
 }
@@ -124,7 +164,7 @@ function ReleaseCard({ release }: { release: PlatformOverview["release"] }) {
   const differs = rec !== null && running !== "unknown" && recorded !== "" && !running.startsWith(recorded) && !recorded.startsWith(running);
   return (
     <Card labelledBy="h-release" className="flex-[1_1_280px]">
-      <CardHead id="h-release" title="Release" right={<Pill tone="info">{release.environment}</Pill>} />
+      <CardHead level={3} id="h-release" title="Release" right={<Pill tone="info">{release.environment}</Pill>} />
       <dl className="mt-4 grid gap-3 text-sm">
         <DefRow label="Version"><Mono>{release.version}</Mono></DefRow>
         <DefRow label="Commit"><Mono title={release.commit}>{shortCommit(release.commit)}</Mono></DefRow>
@@ -170,7 +210,7 @@ function ConfigCard({ config }: { config: PlatformOverview["productionConfig"] }
     : <Pill>not evaluated</Pill>;
   return (
     <Card labelledBy="h-config" className="flex-[1_1_280px]">
-      <CardHead id="h-config" title="Production configuration" right={pill} />
+      <CardHead level={3} id="h-config" title="Production configuration" right={pill} />
       <p className="mt-4 flex items-baseline justify-between gap-3 text-sm">
         <span className="text-zs-dim">Mode</span><Mono className="text-zs-text">{config.mode}</Mono>
       </p>
@@ -219,7 +259,7 @@ function InfrastructureRow({ o, onRefresh }: { o: PlatformOverview; onRefresh: (
   return (
     <div className="flex flex-wrap items-stretch gap-4">
       <Card labelledBy="h-storage" className="flex-[1_1_280px]">
-        <CardHead id="h-storage" title="Storage & backups" right={<TextLink href="/admin/platform/backups">Open backups →</TextLink>} />
+        <CardHead level={3} id="h-storage" title="Storage & backups" right={<TextLink href="/admin/platform/backups">Open backups →</TextLink>} />
         <dl className="mt-4 grid gap-3 text-sm">
           <DefRow label="Object storage"><Pill tone={storage.tone}>{storage.label}</Pill></DefRow>
           <DefRow label="Endpoint"><Mono>{o.storage.endpoint}</Mono></DefRow>
@@ -243,7 +283,7 @@ function InfrastructureRow({ o, onRefresh }: { o: PlatformOverview; onRefresh: (
       </Card>
 
       <Card labelledBy="h-backlog" className="flex-[1_1_280px]">
-        <CardHead id="h-backlog" title="Queue backlog" right={<TextLink href="/admin/platform/queues">Open queues →</TextLink>} />
+        <CardHead level={3} id="h-backlog" title="Queue backlog" right={<TextLink href="/admin/platform/queues">Open queues →</TextLink>} />
         {noBacklogData ? (
           <div className="mt-4">
             <EmptyBlock title="Queue state unavailable" action={<Button onClick={onRefresh}>Check again</Button>}>

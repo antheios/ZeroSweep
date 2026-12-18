@@ -65,7 +65,7 @@ export function DonutCard({ id, title, sub, href, linkLabel, segments, label, em
   const none = segments.every((x) => x.n === 0);
   return (
     <Card labelledBy={id} className={cn("zs-donut-wrap flex flex-col", className)}>
-      <CardHead id={id} title={title} right={href ? <RoundLink href={href} label={linkLabel ?? `Open ${title}`} /> : undefined} />
+      <CardHead level={3} id={id} title={title} right={href ? <RoundLink href={href} label={linkLabel ?? `Open ${title}`} /> : undefined} />
       {/* the ring shows the total (it is hidden from screen readers), so the sentence is spoken, not shown twice */}
       {sub ? <p className="sr-only">{sub}</p> : null}
       {none ? <div className="mt-5">{empty}</div> : <div className="flex flex-1 items-center py-5"><DonutChart segments={segments} label={label} caption="Total" /></div>}

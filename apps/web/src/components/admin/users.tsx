@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmPanel } from "./confirm-panel";
 import { formatCount, formatDate, formatRelative, humanize, shortId } from "./format";
+import { AlertIcon, CheckIcon, ShieldCheckIcon, UsersIcon } from "./icons";
 import {
-  Button, Callout, Card, CardHead, chipClass, Field, Kpi, KpiGrid, Mono, PageTitle, Pill,
+  Button, Callout, Card, CardHead, chipClass, Field, Group, Kpi, KpiGrid, Mono, PageTitle, Pill,
   Src, TableWrap, Td, TextInput, Th, type Tone,
 } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
@@ -67,28 +68,40 @@ export function UsersScreen() {
     };
   }, [items]);
   const dash = "—";
+  const detailRef = useRef<HTMLDivElement>(null);
+  const showDetail = useCallback(() => {
+    const phone = window.innerWidth < 1024;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    detailRef.current?.scrollIntoView({ block: phone ? "start" : "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, []);
+  useEffect(() => { if (selected) showDetail(); }, [selected, showDetail]);
 
   return (
     <div>
       <PageTitle
         title="Users"
-        lead="Every account on this deployment. Select a user to see their details and to suspend, block, reactivate, edit or delete the account. Every action is audited."
-        actions={<Button onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
+        lead="Every account on this deployment."
+        more="Every account on this deployment. Select a user to see their details and to suspend, block, reactivate, edit or delete the account. Every action is audited."
+        actions={<Button variant="primary" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
       />
-      <div className="grid gap-4">
+      <div className="grid gap-8">
+        <Group label="At a glance">
         <KpiGrid count={4}>
-          <Kpi label="Users" value={items ? formatCount(stats.total) : dash}
+          <Kpi icon={UsersIcon} href="#user-directory" to="the user list" label="Users" value={items ? formatCount(stats.total) : dash}
             foot={items && items.length >= LIST_CAP ? <span>The {LIST_CAP} most recent</span> : null} />
-          <Kpi label="Active" value={items ? formatCount(stats.active) : dash} />
-          <Kpi label="Suspended or blocked" value={items ? formatCount(stats.suspended + stats.blocked) : dash}
+          <Kpi icon={CheckIcon} label="Active" value={items ? formatCount(stats.active) : dash} />
+          <Kpi icon={AlertIcon} label="Suspended or blocked" value={items ? formatCount(stats.suspended + stats.blocked) : dash}
             foot={items ? <span>{stats.suspended} suspended · {stats.blocked} blocked</span> : null} />
-          <Kpi label="Platform admins" value={items ? formatCount(stats.admins) : dash}
+          <Kpi icon={ShieldCheckIcon} label="Platform admins" value={items ? formatCount(stats.admins) : dash}
             foot={items ? <span>Full control of this admin plane</span> : null} />
         </KpiGrid>
+        </Group>
 
-        <div className="flex flex-wrap items-start gap-4">
+        <Group label="Directory">
+        <div id="user-directory" className="flex scroll-mt-4 flex-wrap items-start gap-4">
           <Card padded={false} labelledBy="h-users" className="flex-[3_1_560px] max-w-full">
             <CardHead
+              level={3}
               className="p-5 pb-4"
               id="h-users"
               title="Users"
@@ -184,15 +197,19 @@ export function UsersScreen() {
           </Card>
 
           {selected ? (
+            <div ref={detailRef} className="flex-[2_1_360px] scroll-mt-4 max-w-full">
             <UserDetailCard
               key={selected}
               id={selected}
+              onLoaded={showDetail}
               onClose={() => setSelected(null)}
               onChanged={list.reload}
               onDeleted={() => { setSelected(null); list.reload(); }}
             />
+            </div>
           ) : null}
         </div>
+        </Group>
       </div>
     </div>
   );
@@ -203,13 +220,16 @@ export function UsersScreen() {
 type Pending = "suspend" | "block" | "reactivate" | "edit" | "delete" | null;
 
 function UserDetailCard({
-  id, onClose, onChanged, onDeleted,
+  id, onClose, onLoaded, onChanged, onDeleted,
 }: {
-  id: string; onClose: () => void; onChanged: () => void; onDeleted: () => void;
+  id: string; onClose: () => void; onLoaded: () => void; onChanged: () => void; onDeleted: () => void;
 }) {
   const detail = useAdminData<UserDetail>(`/platform/users/${encodeURIComponent(id)}`);
+  const loaded = useRef(false);
+  const isReady = detail.state.status === "ready";
+  useEffect(() => { if (isReady && !loaded.current) { loaded.current = true; onLoaded(); } }, [isReady, onLoaded]);
   return (
-    <Card labelledBy="h-user" className="flex-[2_1_360px] max-w-full">
+    <Card labelledBy="h-user" className="max-w-full">
       <Section state={detail.state} bare onRetry={detail.reload} loading={<Skeleton className="h-[420px]" />}>
         {(u) => (
           <DetailBody
