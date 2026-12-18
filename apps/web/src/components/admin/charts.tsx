@@ -3,25 +3,18 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { formatCount } from "./format";
-import { TriangleIcon } from "./icons";
 
 /**
- * Small, dependency-free charts. Each series is drawn on its OWN scale (0 → its own peak), and the labels at the
- * left edge say so; the numbers are the series as the API returned them, never smoothed or extended.
+ * Small, dependency-free charts, one style for every screen. Each series is drawn on its OWN scale (0 → its own peak), and
+ * the labels at the left edge say so; the numbers are the series as the API returned them, never smoothed or extended.
  *
- * The bar chart is one capsule per day on a rounded-up axis. One bar is lit in the accent's soft blue with its figure
- * inside it and its change on the day before on a badge across its top: the latest day at rest, or the day under the
- * pointer, the finger or the arrow keys, whose date then also stands out under the chart. With `grow` the plot takes any
- * height its card has left over (never less than its own).
- * The area chart is a line over a soft area with a labelled axis, for money by month. The gauge is a share as a half ring of blocks. The donut splits one total into its parts; the list beside it is the same data in words and numbers.
+ * The area chart is a line over a soft area with a labelled axis: one point per day or month. The gauge is a share as a
+ * half ring of blocks. The tick meter is a share as a row of thin ticks. The donut splits one total into its parts; the
+ * list beside it is the same data in words and numbers.
  */
 
-/** Room above the plot for the badge of the lit bar. */
+/** Room above the plot for the figure badge of the picked entry. */
 const HEAD = 28;
-/** The space between bars: tight on a phone, roomier from 480 px and again from 1100 px. */
-const GAP = "gap-[4px] min-[480px]:gap-2 min-[1100px]:gap-3";
-/** A lit bar this tall (in percent of the plot) holds its figure inside; a shorter one puts the figure on its badge. */
-const INSIDE = 22;
 
 export function sparkSummary(values: number[]): { peak: number; total: number; low: number; average: number } {
   const total = values.reduce((a, b) => a + b, 0);
@@ -85,122 +78,6 @@ function usePicker(count: number, pick: (share: number) => number) {
   return { plot, picked, overlay };
 }
 
-/**
- * One bar per entry of `values`. The entries are days unless `unit` says months; `days` holds each entry's key
- * ("2026-10-31", or "2026-10" for months) and `labelOf` turns a key into its text. `format` writes a value (a count
- * unless given, for money a compact amount), on the bar, the axis and in the spoken reading.
- */
-export function BarChart({
-  values, days, label, grow = false, unit = "day", format = formatCount, labelOf = unit === "month" ? monthLabel : dayLabel,
-}: { values: number[]; days: string[]; label: string; grow?: boolean; unit?: "day" | "month"; format?: (n: number) => string; labelOf?: (key: string) => string }) {
-  const count = values.length;
-  const last = count - 1;
-  const { plot, picked, overlay } = usePicker(count, (share) => Math.floor(share * count));
-  const { peak, low } = sparkSummary(values);
-  const { max, step } = niceScale(peak);
-  const lines = peak > 0 ? Array.from({ length: Math.round(max / step) + 1 }, (_, k) => k * step) : [0];
-  const y = (v: number) => (peak > 0 ? (v / max) * 100 : 0);
-  // the lit bar: the one picked, else the latest day
-  const at = count === 0 ? null : Math.min(last, picked ?? last);
-  // its change on the entry before (not shown when that one was empty: there is nothing to compare with)
-  const before = at !== null && at > 0 ? values[at - 1] : 0;
-  const change = at !== null && before > 0 ? Math.round(((values[at] - before) / before) * 100) : null;
-  // four date labels (first, last and two between) on a phone, every second one on a tablet, all of them from 1280 px
-  const ticks = [0, Math.round(last / 3), Math.round((last * 2) / 3), last].filter((i, n, a) => i >= 0 && a.indexOf(i) === n);
-
-  const reading = picked !== null && picked <= last
-    ? `${days[picked] ? labelOf(days[picked]) : ""}: ${format(values[picked])} ${label.toLowerCase()}${change === null ? "" : `, ${change === 0 ? "no change" : `${change > 0 ? "up" : "down"} ${Math.abs(change)}%`} on the ${unit} before`}`
-    : "";
-  const edge = (i: number) => (i === 0 ? "first" : i === last ? "last" : "mid");
-
-  return (
-    <div className={cn("grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-x-3", grow && "min-h-0 flex-1")}>
-      <div aria-hidden="true" className="relative text-xs tabular-nums text-zs-dim">
-        <span className="invisible block leading-4">{short(max, format)}</span>
-        <div className="absolute inset-x-0 bottom-0" style={{ top: HEAD }}>
-          {lines.map((v) => (
-            <span key={v} className="absolute right-0 -translate-y-1/2 leading-4" style={{ top: `${100 - y(v)}%` }}>{v === 0 ? "0" : short(v, format)}</span>
-          ))}
-        </div>
-      </div>
-
-      <div ref={plot} className="relative" style={{ minHeight: HEAD + 190 }}>
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0" style={{ top: HEAD }}>
-          <div className={cn("absolute inset-0 flex items-end", GAP)}>
-            {values.map((v, i) => {
-              const pct = y(v);
-              const on = i === at;
-              const side = edge(i);
-              const inside = on && pct >= INSIDE;
-              // inside the bar the figure needs a bar wide enough for it (480 px up); on a phone it goes on the badge instead
-              const badge = on
-                ? (inside
-                    ? <><span className={cn("min-[480px]:hidden", change !== null && "mr-1.5")}>{short(v, format)}</span>{change === null ? null : <Change n={change} />}</>
-                    : <>{short(v, format)}{change === null ? null : <Change n={change} className="ml-1.5" />}</>)
-                : null;
-              return (
-                <div key={i} className="relative flex h-full min-w-0 flex-1 items-end">
-                  <span className="zs-bar relative block w-full rounded-xl border" data-on={on || undefined} style={{ height: `max(4px, ${pct}%)` }}>
-                    {pct >= 14 && !on ? <i className="zs-bar-cap absolute left-1/2 top-2 block h-[3px] w-[48%] -translate-x-1/2 rounded-full" /> : null}
-                    {inside ? <b className="absolute inset-x-0 bottom-2 hidden text-center text-xs font-medium tabular-nums min-[480px]:block">{short(v, format)}</b> : null}
-                    {badge ? (
-                      <span
-                        className={cn(
-                          "zs-bar-badge absolute bottom-full inline-flex translate-y-1/2 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium leading-none tabular-nums",
-                          inside && change === null && "min-[480px]:hidden",
-                          side === "first" ? "left-0" : side === "last" ? "right-0" : "left-1/2 -translate-x-1/2",
-                        )}
-                      >
-                        {badge}
-                      </span>
-                    ) : null}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div
-          role="group"
-          tabIndex={0}
-          aria-label={`${label}, ${unit} by ${unit}: ${count} ${unit}s, from a low of ${format(low)} to a peak of ${format(peak)}. Use the left and right arrow keys to read each ${unit}.`}
-          className="absolute inset-0 cursor-crosshair touch-pan-y rounded-lg"
-          {...overlay}
-        />
-        <p className="sr-only" aria-live="polite" aria-atomic="true">{reading}</p>
-      </div>
-
-      <div />
-      <div aria-hidden="true" className={cn("mt-3 flex h-5 text-xs text-zs-muted", GAP)}>
-        {values.map((_, i) => {
-          const side = edge(i);
-          const place = side === "first" ? "left-0" : side === "last" ? "right-0" : "left-1/2 -translate-x-1/2";
-          // which widths show this label: the four on a phone, every second one (counting back from the last) on a tablet, all above
-          const shown = cn(!ticks.includes(i) && "max-[639px]:hidden", (last - i) % 2 !== 0 && "min-[640px]:max-[1279px]:hidden");
-          return (
-            <div key={i} className="relative min-w-0 flex-1">
-              <span className={cn("absolute top-0 whitespace-nowrap leading-5 transition-colors duration-150 ease-out motion-reduce:transition-none", place, shown, picked === i && "font-medium text-zs-text")}>
-                {days[i] ? labelOf(days[i]) : ""}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** A change in percent as a small triangle and the figure (a triangle pointing down for a fall; "0%" for no change). */
-function Change({ n, className }: { n: number; className?: string }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1", className)}>
-      {n === 0 ? null : <TriangleIcon className={cn("size-2", n < 0 && "rotate-180")} />}
-      {n > 0 ? "+" : n < 0 ? "−" : ""}{Math.abs(n)}%
-    </span>
-  );
-}
-
 /** The slope at each point of a monotone cubic (it never rises above or falls below a neighbouring value, so a line between two real values never overshoots either). */
 function tangents(xs: number[], ys: number[]): number[] {
   const n = xs.length;
@@ -254,13 +131,6 @@ function underCurve(xs: number[], ys: number[]): string {
   return `polygon(${pts.join(",")})`;
 }
 
-const SHORT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
-/** A figure printed on a bar or on the scale: from 10,000 up a plain count is shortened (12.5K) so it fits its column. The spoken reading and the tiles keep the full figure. */
-function short(v: number, format: (n: number) => string): string {
-  const full = format(v);
-  return Math.abs(v) >= 10_000 && /^[\d,.\s]+$/.test(full) ? SHORT.format(v) : full;
-}
-
 /** A rounded-up top for a chart's axis and the step between its labelled lines (3 to 5 of them), so the highest value sits a little below the top, as on a printed chart. */
 function niceScale(peak: number): { max: number; step: number } {
   if (!(peak > 0)) return { max: 1, step: 1 };
@@ -272,8 +142,8 @@ function niceScale(peak: number): { max: number; step: number } {
 }
 
 /**
- * A line over a soft area, one point per entry of `values` (the same keys, labels and reading as BarChart, and the same
- * picking). The axis tops out at a rounded-up value with a labelled line at each step; every entry has its label under
+ * A line over a soft area, one point per entry of `values` (`days` holds each entry's key, "2026-10-31" or "2026-10" for months, and `labelOf` turns a key into its text; the pointer,
+ * a finger or the arrow keys pick an entry). The axis tops out at a rounded-up value with a labelled line at each step; every entry has its label under
  * the line (every second one on a narrow screen). The picked entry, or the latest at rest, is a tall translucent pill
  * rising from the axis to a ring on the line, with its figure on a white badge above it. The line is smoothed between
  * real values only (see `curve`). With `fill`, in a column that is taller than the chart needs, the plot takes the spare height.
@@ -414,19 +284,25 @@ export function SegStrip({ pct, count = 10, label }: { pct: number; count?: numb
   );
 }
 
-/** A label and its count over a meter of thin ticks, lit up to the count's share of the largest one (at least one tick when it is not zero). */
+/** A share as a row of thin ticks, lit from the left up to `pct` (at least one tick when it is not zero): the one bar style every screen shares. */
+export function TickMeter({ pct, color, className }: { pct: number; color: string; className?: string }) {
+  return (
+    <div aria-hidden="true" className={cn("relative h-4", className)}>
+      <span className="zs-ticks absolute inset-0" style={{ "--tick": "rgb(var(--zs-ctl-line) / 0.35)" } as CSSProperties} />
+      <span className="zs-ticks absolute inset-y-0 left-0" style={{ "--tick": color, width: pct > 0 ? `max(3px, ${Math.min(100, pct)}%)` : 0 } as CSSProperties} />
+    </div>
+  );
+}
+
+/** A label and its count over a tick meter, lit up to the count's share of the largest one. */
 export function TickRow({ label, value, max, color, display }: { label: string; value: number; max: number; color: string; display?: string }) {
-  const pct = max > 0 ? (value / max) * 100 : 0;
   return (
     <li className="border-t border-zs-line py-3.5 first:border-t-0 first:pt-0 last:pb-0">
       <p className="flex justify-between gap-3 text-sm text-zs-muted">
         <span>{label}</span>
         <b className="shrink-0 whitespace-nowrap font-medium tabular-nums text-zs-text">{display ?? formatCount(value)}</b>
       </p>
-      <div aria-hidden="true" className="relative mt-2.5 h-4">
-        <span className="zs-ticks absolute inset-0" style={{ "--tick": "rgb(var(--zs-ctl-line) / 0.35)" } as CSSProperties} />
-        <span className="zs-ticks absolute inset-y-0 left-0" style={{ "--tick": color, width: value > 0 ? `max(3px, ${pct}%)` : 0 } as CSSProperties} />
-      </div>
+      <TickMeter className="mt-2.5" pct={max > 0 ? (value / max) * 100 : 0} color={color} />
     </li>
   );
 }

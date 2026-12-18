@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { TickMeter } from "./charts";
 import { formatCount, formatRatio, formatTarget } from "./format";
 import { Button, Card, Pill, SectionLabel } from "./primitives";
 import { EmptyBlock, Section, Skeleton } from "./states";
@@ -67,9 +68,7 @@ function SloCard({ s }: { s: SloItem }) {
           <span>Error budget</span>
           <b className={cn("font-medium tabular-nums", over ? "text-zs-err-t" : "text-zs-text")}>{budgetText}</b>
         </p>
-        <div aria-hidden="true" className="mt-2 h-1.5 rounded-sm bg-zs-line">
-          <div className="h-1.5 rounded-sm bg-zs-ok" style={{ width: `${Math.floor(left * 100)}%` }} />
-        </div>
+        <TickMeter className="mt-2.5" pct={Math.floor(left * 100)} color="rgb(var(--zs-ok))" />
       </div>
       <p className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-zs-line2 pt-3 text-xs text-zs-dim">
         <span>Target {formatTarget(s.target)}</span>

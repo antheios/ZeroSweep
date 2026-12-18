@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { ConfirmPanel } from "./confirm-panel";
 import { formatAge, formatAgeCoarse, formatCount, humanize } from "./format";
 import { AlertIcon, ClockIcon, LayersIcon, PulseIcon } from "./icons";
+import { TickMeter } from "./charts";
 import { Button, Callout, Card, CardHead, chipClass, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TabLabel, TableWrap, Tabs, Td, Th } from "./primitives";
 import { EmptyBlock, ForbiddenBlock, Section, Skeleton } from "./states";
 import { workerTone } from "./tones";
@@ -358,13 +359,13 @@ const ONLINE_LIMIT_MS = 35 * 60_000;
 const OFFLINE_LIMIT_MS = 70 * 60_000;
 
 function HeartbeatBar({ ageMs, status }: { ageMs: number; status: WorkerRow["status"] }) {
-  // The track is the OFFLINE threshold; the tick marks the ONLINE limit.
+  // The track is the OFFLINE threshold; the line marks the ONLINE limit.
   const pct = Math.min(100, Math.max(2, (ageMs / OFFLINE_LIMIT_MS) * 100));
-  const fill = status === "ONLINE" ? "bg-zs-ok" : status === "STALE" ? "bg-zs-warn" : "bg-zs-err";
+  const color = status === "ONLINE" ? "rgb(var(--zs-ok))" : status === "STALE" ? "rgb(var(--zs-warn))" : "rgb(var(--zs-err))";
   return (
-    <div aria-hidden="true" className="relative mt-2 h-1.5 w-[132px] rounded-sm bg-zs-line">
-      <div className={cn("h-1.5 rounded-sm", fill)} style={{ width: `${pct}%` }} />
-      <span className="absolute -top-0.5 h-2.5 w-px bg-zs-muted" style={{ left: `${(ONLINE_LIMIT_MS / OFFLINE_LIMIT_MS) * 100}%` }} />
+    <div aria-hidden="true" className="relative mt-2 w-[132px]">
+      <TickMeter className="h-3" pct={pct} color={color} />
+      <span className="absolute -top-1 h-5 w-px bg-zs-muted" style={{ left: `${(ONLINE_LIMIT_MS / OFFLINE_LIMIT_MS) * 100}%` }} />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Delta, DonutCard, OrganizationsCard, UsersCard } from "@/components/admin/business";
-import { BarChart, dayLabel, sparkSummary } from "@/components/admin/charts";
+import { AreaChart, dayLabel, sparkSummary } from "@/components/admin/charts";
 import { formatCount, formatDate, formatRelative, formatShare, humanize } from "@/components/admin/format";
 import { BuildingIcon, PulseIcon, ShieldCheckIcon, TriangleIcon, UsersIcon } from "@/components/admin/icons";
 import { Button, Callout, Card, CardHead, Dot, Group, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, type Tone } from "@/components/admin/primitives";
@@ -113,6 +113,9 @@ function Trend({ pct, good, span }: { pct: number; good: boolean; span: string }
   );
 }
 
+/** "2026-12-05" → "5": the date under each point of the activity line; the range above the chart gives the months. */
+const dayOfMonth = (day: string) => String(Number(day.slice(8, 10)) || day);
+
 function Activity({ d }: { d: DashboardData }) {
   const [series, setSeries] = useState<Series>("scans");
   const days = d.series14d.days;
@@ -124,7 +127,7 @@ function Activity({ d }: { d: DashboardData }) {
   const s = sparkSummary(values);
   const peakAt = values.indexOf(s.peak);
   const latest = values.length - 1;
-  // the latest half against the half before it, from the same numbers the bars show
+  // the latest half against the half before it, from the same numbers the line shows
   const half = Math.floor(values.length / 2);
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
   const recent = half > 0 ? sum(values.slice(values.length - half)) : 0;
@@ -146,10 +149,10 @@ function Activity({ d }: { d: DashboardData }) {
       <p className="mt-2 text-[13px] tabular-nums text-zs-muted">
         {name.toLowerCase()} in the last {values.length} days
         {pct !== null ? <> · last {half} days {formatCount(recent)} against {formatCount(before)} before</> : null}
-        <span className="mt-1 block text-xs text-zs-dim">Per day. Each series is drawn on its own scale.</span>
+        <span className="mt-1 block text-xs text-zs-dim">{days[0] && days[latest] ? `${dayLabel(days[0])} to ${dayLabel(days[latest])}, per day.` : "Per day."} Each series is drawn on its own scale.</span>
       </p>
       <div className="mt-5 flex min-h-0 flex-1 flex-col">
-        <BarChart grow values={values} days={days} label={name} />
+        <AreaChart fill height={220} values={values} days={days} label={name} tickOf={dayOfMonth} />
       </div>
       <div className="mt-5">
         <StatTiles count={3} label={`${name}, last ${values.length} days`}>
