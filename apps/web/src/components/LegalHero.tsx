@@ -60,8 +60,9 @@ export function LegalHero({ title, intro, active }: { title: string; intro: stri
         .legal-hero .btn{display:inline-block;border-radius:999px;padding:12px 32px;color:#fff;font-weight:500;text-transform:uppercase;letter-spacing:.15em;font-size:12px;text-decoration:none;background:linear-gradient(123deg,#18011F 7%,#B600A8 37%,#7621B0 72%,#BE4C00 100%);box-shadow:0 4px 4px rgba(181,1,167,.25),4px 4px 12px #7721B1 inset;outline:2px solid #E3E3E3;outline-offset:-3px;transition:opacity .2s}
         .legal-hero .btn:hover{opacity:.9}.legal-hero .btn:active{opacity:.75}
         @media(min-width:768px){.legal-hero .btn{padding:16px 48px;font-size:16px}}
-        .legal-hero .tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-        .legal-hero .tabs a{color:#D7E2EA;text-decoration:none;border:1px solid #333;border-radius:999px;padding:8px 18px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+        .legal-hero .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(420px,100%)}
+        @media(min-width:768px){.legal-hero .tabs{grid-template-columns:repeat(4,1fr);width:min(640px,100%)}}
+        .legal-hero .tabs a{display:flex;align-items:center;justify-content:center;min-height:42px;color:#D7E2EA;text-decoration:none;border:1px solid #333;border-radius:999px;padding:8px 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;text-align:center;white-space:nowrap}
         .legal-hero .tabs a.on{background:#D7E2EA;color:#0C0C0C;font-weight:600}
         .legal-doc{font-family:'Kanit',sans-serif;max-width:820px;margin:0 auto;padding:10px 20px 90px;background:#0C0C0C}
         .legal-doc section section{border-top:1px solid #26262b;padding:26px 0}
