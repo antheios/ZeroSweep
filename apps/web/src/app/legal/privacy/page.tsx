@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/Shell";
+import { LegalHero } from "@/components/LegalHero";
 
 /**
  * Privacy Policy — the operating organization's published document for this
@@ -7,8 +7,8 @@ import { PageHeader } from "@/components/Shell";
  */
 export default function Page() {
   return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="Legal" title="Privacy Policy" body="What this deployment collects, why, and what it never does with your data." />
+    <>
+      <LegalHero title="Privacy" intro="What this deployment collects, why, and what it never does with your data. Your targets, findings and reports remain yours." active="/legal/privacy" /><div className="legal-doc">
       <section>
         <div className="divide-y divide-[#e8eaec] border-t border-[#e8eaec] text-sm leading-relaxed text-[#5d5f60]">
           <section className="py-5">
@@ -61,5 +61,6 @@ export default function Page() {
         </div>
       </section>
     </div>
+    </>
   );
 }

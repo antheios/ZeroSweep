@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/Shell";
+import { LegalHero } from "@/components/LegalHero";
 
 /**
  * Acceptable Use Policy — the operating organization's published document for this
@@ -7,8 +7,8 @@ import { PageHeader } from "@/components/Shell";
  */
 export default function Page() {
   return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="Legal" title="Acceptable Use Policy" body="The rules every account on this deployment operates under. Violations can end the account." />
+    <>
+      <LegalHero title="Use Rules" intro="The rules every account on this deployment operates under. Violations can end the account. Test only what you are authorized to test." active="/legal/acceptable-use" /><div className="legal-doc">
       <section>
         <div className="divide-y divide-[#e8eaec] border-t border-[#e8eaec] text-sm leading-relaxed text-[#5d5f60]">
           <section className="py-5">
@@ -33,5 +33,6 @@ export default function Page() {
         </div>
       </section>
     </div>
+    </>
   );
 }

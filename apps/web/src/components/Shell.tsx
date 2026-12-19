@@ -342,50 +342,30 @@ export function Shell({ children }: { children: ReactNode }) {
 
   if (pathname === "/login" || pathname === "/invite" || inAdminPlane(pathname) || (pathname === "/" && !authenticated)) return <>{children}</>;
   if (pathname === "/legal" || pathname.startsWith("/legal/")) {
-    // Public documents: no console chrome (the sidebar belongs to the
-    // signed-in console, and a signed-out reader has no session behind
-    // it). A slim header with a path back to sign-in is all they need.
+    // Public legal documents wear the dark Kanit design (LegalHero in
+    // each page carries the tabs); slim dark footer only here.
     return (
-      <div className="min-h-screen bg-[#eef3f6]">
-        <header className="border-b border-[#e8eaec] bg-white px-5">
-          <div className="mx-auto flex h-14 max-w-3xl items-center gap-2.5">
-            <img src="/zerosweep-logo.png" alt="ZeroSweep logo" width={28} height={28} className="h-7 w-7 shrink-0 object-cover" />
-            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#131416]">ZeroSweep <span className="font-normal text-[#5d5f60]">Legal</span></span>
-            <Link href="/login" className="shrink-0 text-[13px] font-medium text-[#131416] underline-offset-4 hover:underline">Sign in</Link>
-          </div>
-          <nav aria-label="Legal documents" className="mx-auto grid max-w-3xl grid-cols-4">
-            {[
-              { href: "/legal/terms", label: "Terms" },
-              { href: "/legal/privacy", label: "Privacy" },
-              { href: "/legal/acceptable-use", label: "Use Rules" },
-              { href: "/legal/security", label: "Security" },
-            ].map((d) => (
-              <Link key={d.href} href={d.href}
-                className={`-mb-px border-b-2 py-2.5 text-center text-[12px] transition-colors ${pathname === d.href ? "border-[#1b6c80] font-medium text-[#131416]" : "border-transparent text-[#5d5f60] hover:text-[#131416]"}`}>
-                {d.label}
-              </Link>
-            ))}
-          </nav>
-        </header>
-        <main className="mx-auto max-w-3xl px-5 py-8 md:py-12">{children}</main>
-        <footer className="border-t border-[#e8eaec] bg-white px-5">
+      <div className="min-h-screen bg-[#0C0C0C]">
+        <main>{children}</main>
+        <footer className="border-t border-[#26262b] bg-[#0C0C0C] px-5">
           <div className="mx-auto max-w-3xl py-8">
             <div className="flex items-center gap-2.5">
               <img src="/zerosweep-logo.png" alt="ZeroSweep logo" width={24} height={24} className="h-6 w-6 shrink-0 object-cover" />
-              <span className="text-[14px] font-semibold text-[#131416]">ZeroSweep</span>
+              <span className="text-[14px] font-semibold text-white">ZeroSweep</span>
+              <Link href="/login" className="ml-auto shrink-0 text-[13px] font-medium text-[#D7E2EA] underline-offset-4 hover:underline">Sign in</Link>
             </div>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#5d5f60]">
+            <p className="mt-2 text-[13px] leading-relaxed text-[#B9C4CE]">
               Authorized vulnerability assessment, governed by verified targets and approved scope.
             </p>
             <nav aria-label="Legal" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
-              <Link href="/legal/terms" className="text-[#5d5f60] hover:text-[#131416]">Terms of Service</Link>
-              <Link href="/legal/privacy" className="text-[#5d5f60] hover:text-[#131416]">Privacy Policy</Link>
-              <Link href="/legal/acceptable-use" className="text-[#5d5f60] hover:text-[#131416]">Acceptable Use</Link>
-              <Link href="/legal/security" className="text-[#5d5f60] hover:text-[#131416]">Security</Link>
+              <Link href="/legal/terms" className="text-[#B9C4CE] hover:text-white">Terms of Service</Link>
+              <Link href="/legal/privacy" className="text-[#B9C4CE] hover:text-white">Privacy Policy</Link>
+              <Link href="/legal/acceptable-use" className="text-[#B9C4CE] hover:text-white">Acceptable Use</Link>
+              <Link href="/legal/security" className="text-[#B9C4CE] hover:text-white">Security</Link>
             </nav>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#e8eaec] pt-5 text-[12px] text-[#8E8E9A]">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#26262b] pt-5 text-[12px] text-[#7d8791]">
               <span>© 2026 ZeroSweep. All rights reserved.</span>
-              <a href="mailto:forapikeyonly2008@gmail.com" className="hover:text-[#131416]">forapikeyonly2008@gmail.com</a>
+              <a href="mailto:forapikeyonly2008@gmail.com" className="hover:text-white">forapikeyonly2008@gmail.com</a>
             </div>
           </div>
         </footer>

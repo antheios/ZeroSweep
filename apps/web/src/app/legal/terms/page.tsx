@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/Shell";
+import { LegalHero } from "@/components/LegalHero";
 
 /**
  * Terms of Service — the operating organization's published document for this
@@ -7,8 +7,8 @@ import { PageHeader } from "@/components/Shell";
  */
 export default function Page() {
   return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="Legal" title="Terms of Service" body="The terms that govern use of this ZeroSweep deployment. By creating an account or using the service you agree to them." />
+    <>
+      <LegalHero title="Terms" intro="The terms that govern use of this ZeroSweep deployment. By creating an account or using the service you agree to them. Authorized testing only, always." active="/legal/terms" /><div className="legal-doc">
       <section>
         <div className="divide-y divide-[#e8eaec] border-t border-[#e8eaec] text-sm leading-relaxed text-[#5d5f60]">
           <section className="py-5">
@@ -57,5 +57,6 @@ export default function Page() {
         </div>
       </section>
     </div>
+    </>
   );
 }
