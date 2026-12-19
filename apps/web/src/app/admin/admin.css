@@ -407,3 +407,15 @@
   .zs-admin .zs-seg { box-shadow: none; }
   .zs-admin .zs-round { box-shadow: none; background: rgb(var(--zs-text) / 0.05); }
 }
+
+/* The plot of a chart on a phone: every entry has its own room to tap, so the plot is wider than its window and slides sideways.
+   A finger drags it along (and a tap picks), so the plot lets the browser pan both ways there; from 640px up it fits the width and
+   a finger still reads along it. The scrollbar is not drawn (it would add height the axis labels do not share) and the two ends
+   fade a little, which says there is more to slide to. */
+.zs-admin .zs-plot-touch { touch-action: pan-y; }
+.zs-admin .zs-plot-scroll { scrollbar-width: none; overscroll-behavior-x: contain; }
+.zs-admin .zs-plot-scroll::-webkit-scrollbar { display: none; }
+@media (max-width: 639px) {
+  .zs-admin .zs-plot-touch { touch-action: pan-x pan-y; }
+  .zs-admin .zs-plot-scroll { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+}

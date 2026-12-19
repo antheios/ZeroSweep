@@ -36,10 +36,13 @@ export function monthLabel(key: string): string {
 /**
  * Reading a chart one entry at a time: the pointer, a finger or the arrow keys pick an entry (`pick` turns the pointer's
  * share of the plot's width into an index), a touch that lands outside the plot or Escape puts the pick away.
- * `overlay` is spread on the invisible layer that covers the plot.
+ * `overlay` is spread on the invisible layer that covers the plot. When the plot is wider than its window (a phone gives each
+ * entry room to tap, and the plot slides sideways inside `scroller`), a finger drags the plot along and a tap picks; a mouse
+ * still picks as it moves, and the arrow keys slide the picked entry into view.
  */
 function usePicker(count: number, pick: (share: number) => number) {
   const plot = useRef<HTMLDivElement | null>(null);
+  const scroller = useRef<HTMLDivElement | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const last = count - 1;
 
@@ -51,10 +54,27 @@ function usePicker(count: number, pick: (share: number) => number) {
     return () => document.removeEventListener("pointerdown", away);
   }, [marked]);
 
+  // the latest entries are the ones people open the chart for: start with the right end in view, and again when the entries change
+  useEffect(() => {
+    const box = scroller.current;
+    if (box) box.scrollLeft = box.scrollWidth;
+  }, [count]);
+
+  const slides = () => { const box = scroller.current; return box !== null && box.scrollWidth > box.clientWidth + 1; };
   const near = (e: PointerEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    if (box.width === 0 || count === 0) return;
+    const box = plot.current?.getBoundingClientRect();
+    if (!box || box.width === 0 || count === 0) return;
     setPicked(Math.min(last, Math.max(0, pick((e.clientX - box.left) / box.width))));
+  };
+  /** Slides the plot so that entry `i` is in view, with a little room on both sides. */
+  const reveal = (i: number) => {
+    const box = scroller.current;
+    const area = plot.current?.getBoundingClientRect();
+    if (!box || !area || last < 1) return;
+    const view = box.getBoundingClientRect();
+    const x = area.left - view.left + box.scrollLeft + (i / last) * area.width;
+    if (x - 28 < box.scrollLeft) box.scrollLeft = Math.max(0, x - 28);
+    else if (x + 28 > box.scrollLeft + box.clientWidth) box.scrollLeft = x + 28 - box.clientWidth;
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     let next: number;
@@ -66,16 +86,19 @@ function usePicker(count: number, pick: (share: number) => number) {
     else return;
     e.preventDefault();
     setPicked(next);
+    reveal(next);
   };
+  const touchSlides = (e: PointerEvent<HTMLDivElement>) => e.pointerType === "touch" && slides();
   const overlay = {
-    onPointerMove: near,
-    onPointerDown: near,
+    onPointerMove: (e: PointerEvent<HTMLDivElement>) => { if (!touchSlides(e)) near(e); },
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => { if (!touchSlides(e)) near(e); },
+    onPointerUp: (e: PointerEvent<HTMLDivElement>) => { if (touchSlides(e)) near(e); },
     onPointerLeave: (e: PointerEvent<HTMLDivElement>) => { if (e.pointerType !== "touch") setPicked(null); },
-    onPointerCancel: () => setPicked(null),
+    onPointerCancel: (e: PointerEvent<HTMLDivElement>) => { if (!touchSlides(e)) setPicked(null); },
     onKeyDown,
     onBlur: () => setPicked(null),
   };
-  return { plot, picked, overlay };
+  return { plot, scroller, picked, overlay };
 }
 
 /** The slope at each point of a monotone cubic (it never rises above or falls below a neighbouring value, so a line between two real values never overshoots either). */
@@ -156,7 +179,7 @@ export function AreaChart({
 }) {
   const count = values.length;
   const last = count - 1;
-  const { plot, picked, overlay } = usePicker(count, (share) => Math.round(share * last));
+  const { plot, scroller, picked, overlay } = usePicker(count, (share) => Math.round(share * last));
   const { peak, low } = sparkSummary(values);
   const { max, step } = niceScale(peak);
   const lines = peak > 0 ? Array.from({ length: Math.round(max / step) + 1 }, (_, k) => k * step) : [0];
@@ -169,76 +192,82 @@ export function AreaChart({
   const place = (i: number) => (side(i) === "first" ? "" : side(i) === "last" ? "-translate-x-full" : "-translate-x-1/2");
   const tick = tickOf ?? labelOf;
   const fade = useId().replace(/[^a-zA-Z0-9]/g, "");
-  // How many labels fit under the line: one in every `stepWide` entries (counting back from the latest) on a wide plot, one in every
-  // `stepNarrow` below 520px. A day or a month each fit; 90 days show about every fifth.
+  // How many labels fit under the line: on a wide plot one in every `stepWide` entries (counting back from the latest), so a day or
+  // a month each get one and 90 days show about every fifth. On a phone every entry has its own room (the plot slides), so each has one.
   const stepWide = Math.max(1, Math.ceil(count / 18));
-  const stepNarrow = stepWide * Math.max(1, Math.ceil(count / 7 / stepWide)); // a multiple of the wide step, so the narrow labels are some of the wide ones
   const reading = picked !== null && picked <= last ? `${days[picked] ? labelOf(days[picked]) : ""}: ${format(values[picked])} ${label.toLowerCase()}` : "";
 
   return (
-    <div className={cn("grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-x-3", fill && "flex-1")}>
-      <div aria-hidden="true" className="relative text-xs tabular-nums text-zs-dim">
-        <span className="invisible block leading-4">{format(max)}</span>
-        <div className="absolute inset-x-0 bottom-0" style={{ top: HEAD }}>
-          {lines.map((v) => (
-            <span key={v} className="absolute right-0 -translate-y-1/2 leading-4" style={{ top: `${100 - (peak > 0 ? (v / max) * 100 : 0)}%` }}>{v === 0 ? "0" : format(v)}</span>
-          ))}
+    <div className={cn("flex gap-x-3", fill && "flex-1")}>
+      <div aria-hidden="true" className="flex flex-col pt-3 text-xs tabular-nums text-zs-dim">
+        <div className="relative flex-1">
+          <span className="invisible block leading-4">{format(max)}</span>
+          <div className="absolute inset-x-0 bottom-0" style={{ top: HEAD }}>
+            {lines.map((v) => (
+              <span key={v} className="absolute right-0 -translate-y-1/2 leading-4" style={{ top: `${100 - (peak > 0 ? (v / max) * 100 : 0)}%` }}>{v === 0 ? "0" : format(v)}</span>
+            ))}
+          </div>
         </div>
+        <div className="mt-2 h-6" />
       </div>
 
-      <div ref={plot} className="relative" style={{ minHeight: HEAD + height }}>
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0" style={{ top: HEAD }}>
-          {lines.map((v) => <span key={v} className="absolute inset-x-0 border-t border-dashed border-zs-line" style={{ top: `${100 - (peak > 0 ? (v / max) * 100 : 0)}%` }} />)}
-          {count > 1 ? <span className="zs-area-grid absolute inset-0" style={{ clipPath: underCurve(xs, ys) }} /> : null}
-          {count > 0 ? (
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" focusable="false">
-              <defs>
-                <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" className="zs-area-top" />
-                  <stop offset="1" className="zs-area-bottom" />
-                </linearGradient>
-              </defs>
-              {count > 1 ? <path d={`${line} L${xs[last]} 100 L${xs[0]} 100 Z`} className="zs-area-fill" style={{ fill: `url(#${fade})` }} /> : null}
-              <path d={line} fill="none" className="zs-area-line" vectorEffect="non-scaling-stroke" />
-            </svg>
-          ) : null}
-          {at !== null ? (
-            <>
-              <span className="zs-area-pill absolute bottom-0 w-[26px] -translate-x-1/2 rounded-full" style={{ left: `${xOf(at)}%`, height: `${100 - ys[at]}%`, minHeight: 4 }} />
-              <span className="zs-area-dot absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${xOf(at)}%`, top: `${ys[at]}%` }} />
-              <span
-                className={cn("absolute whitespace-nowrap rounded-full bg-zs-text px-2.5 py-0.5 text-xs font-medium tabular-nums text-zs-on-accent shadow-sm", place(at))}
-                style={{ left: `${xOf(at)}%`, top: `${ys[at]}%`, marginTop: -40 }}
-              >
-                {format(values[at])}
-              </span>
-            </>
-          ) : null}
+      {/* The plot and the labels under it slide sideways together on a phone, where every entry gets its own room to tap (40px); from 640px up they fit the width. */}
+      <div ref={scroller} className="zs-plot-scroll flex min-w-0 flex-1 flex-col overflow-x-auto">
+        <div className="flex min-w-full flex-1 flex-col px-5 pt-3 max-sm:min-w-[max(100%,calc(var(--gaps)_*_40px_+_40px))]" style={{ "--gaps": Math.max(0, last) } as CSSProperties}>
+          <div ref={plot} className="relative flex-1" style={{ minHeight: HEAD + height }}>
+            <div aria-hidden="true" className="absolute inset-x-0 bottom-0" style={{ top: HEAD }}>
+              {lines.map((v) => <span key={v} className="absolute inset-x-0 border-t border-dashed border-zs-line" style={{ top: `${100 - (peak > 0 ? (v / max) * 100 : 0)}%` }} />)}
+              {count > 1 ? <span className="zs-area-grid absolute inset-0" style={{ clipPath: underCurve(xs, ys) }} /> : null}
+              {count > 0 ? (
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" focusable="false">
+                  <defs>
+                    <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" className="zs-area-top" />
+                      <stop offset="1" className="zs-area-bottom" />
+                    </linearGradient>
+                  </defs>
+                  {count > 1 ? <path d={`${line} L${xs[last]} 100 L${xs[0]} 100 Z`} className="zs-area-fill" style={{ fill: `url(#${fade})` }} /> : null}
+                  <path d={line} fill="none" className="zs-area-line" vectorEffect="non-scaling-stroke" />
+                </svg>
+              ) : null}
+              {at !== null ? (
+                <>
+                  <span className="zs-area-pill absolute bottom-0 w-[26px] -translate-x-1/2 rounded-full" style={{ left: `${xOf(at)}%`, height: `${100 - ys[at]}%`, minHeight: 4 }} />
+                  <span className="zs-area-dot absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${xOf(at)}%`, top: `${ys[at]}%` }} />
+                  <span
+                    className={cn("absolute whitespace-nowrap rounded-full bg-zs-text px-2.5 py-0.5 text-xs font-medium tabular-nums text-zs-on-accent shadow-sm", place(at))}
+                    style={{ left: `${xOf(at)}%`, top: `${ys[at]}%`, marginTop: -40 }}
+                  >
+                    {format(values[at])}
+                  </span>
+                </>
+              ) : null}
+            </div>
+
+            <div
+              role="group"
+              tabIndex={0}
+              aria-label={`${label}, ${unit} by ${unit}: ${count} ${unit}s, from a low of ${format(low)} to a peak of ${format(peak)}. Use the left and right arrow keys to read each ${unit}.`}
+              className="zs-plot-touch absolute inset-y-0 -inset-x-5 cursor-crosshair rounded-lg"
+              {...overlay}
+            />
+            <p className="sr-only" aria-live="polite" aria-atomic="true">{reading}</p>
+          </div>
+
+          <div aria-hidden="true" className="relative mt-2 h-6 text-xs text-zs-muted">
+            {picked === null
+              ? days.map((key, i) => (
+                  <span
+                    key={key}
+                    className={cn("absolute top-0 -translate-x-1/2 whitespace-nowrap leading-6", (last - i) % stepWide !== 0 && "sm:hidden")}
+                    style={{ left: `${xOf(i)}%` }}
+                  >
+                    {tick(key)}
+                  </span>
+                ))
+              : <span className={cn("absolute top-0 whitespace-nowrap rounded-full bg-zs-text px-2.5 font-medium leading-6 text-zs-on-accent", place(picked))} style={{ left: `${xOf(picked)}%` }}>{days[picked] ? labelOf(days[picked]) : ""}</span>}
+          </div>
         </div>
-
-        <div
-          role="group"
-          tabIndex={0}
-          aria-label={`${label}, ${unit} by ${unit}: ${count} ${unit}s, from a low of ${format(low)} to a peak of ${format(peak)}. Use the left and right arrow keys to read each ${unit}.`}
-          className="absolute inset-0 cursor-crosshair touch-pan-y rounded-lg"
-          {...overlay}
-        />
-        <p className="sr-only" aria-live="polite" aria-atomic="true">{reading}</p>
-      </div>
-
-      <div />
-      <div aria-hidden="true" className="relative mt-2 h-6 text-xs text-zs-muted">
-        {picked === null
-          ? days.map((key, i) => (
-              <span
-                key={key}
-                className={cn("absolute top-0 whitespace-nowrap leading-6", place(i), (last - i) % stepWide !== 0 ? "hidden" : (last - i) % stepNarrow !== 0 && "max-[519px]:hidden")}
-                style={{ left: `${xOf(i)}%` }}
-              >
-                {tick(key)}
-              </span>
-            ))
-          : <span className={cn("absolute top-0 whitespace-nowrap rounded-full bg-zs-text px-2.5 font-medium leading-6 text-zs-on-accent", place(picked))} style={{ left: `${xOf(picked)}%` }}>{days[picked] ? labelOf(days[picked]) : ""}</span>}
       </div>
     </div>
   );
