@@ -60,10 +60,9 @@ export function LegalHero({ title, intro, active }: { title: string; intro: stri
         .legal-hero .btn{display:inline-block;border-radius:999px;padding:12px 32px;color:#fff;font-weight:500;text-transform:uppercase;letter-spacing:.15em;font-size:12px;text-decoration:none;background:linear-gradient(123deg,#18011F 7%,#B600A8 37%,#7621B0 72%,#BE4C00 100%);box-shadow:0 4px 4px rgba(181,1,167,.25),4px 4px 12px #7721B1 inset;outline:2px solid #E3E3E3;outline-offset:-3px;transition:opacity .2s}
         .legal-hero .btn:hover{opacity:.9}.legal-hero .btn:active{opacity:.75}
         @media(min-width:768px){.legal-hero .btn{padding:16px 48px;font-size:16px}}
-        .legal-hero .tabs{display:flex;flex-wrap:nowrap;gap:10px;width:100%;max-width:640px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 18px;-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
-        .legal-hero .tabs::-webkit-scrollbar{display:none}
-        @media(min-width:768px){.legal-hero .tabs{justify-content:center;overflow-x:visible;-webkit-mask-image:none;mask-image:none;padding:2px}}
-        .legal-hero .tabs a{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-height:42px;min-width:118px;color:#D7E2EA;text-decoration:none;border:1px solid #333;border-radius:999px;padding:8px 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;text-align:center;white-space:nowrap}
+        .legal-hero .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:560px}
+        @media(min-width:768px){.legal-hero .tabs{gap:10px}.legal-hero .tabs a{font-size:13px;letter-spacing:.12em;padding:8px 10px}}
+        .legal-hero .tabs a{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-height:40px;color:#D7E2EA;text-decoration:none;border:1px solid #333;border-radius:999px;padding:8px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:center;white-space:nowrap}
         .legal-hero .tabs a.on{background:#D7E2EA;color:#0C0C0C;font-weight:600}
         .legal-doc{font-family:'Kanit',sans-serif;max-width:820px;margin:0 auto;padding:10px 20px 90px;background:#0C0C0C}
         .legal-doc section section{border-top:1px solid #26262b;padding:26px 0}
