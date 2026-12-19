@@ -18,7 +18,6 @@ import { api, ApiError, setToken } from "@/lib/api-client";
 // GitHub sign-in is built but not enabled: it needs the owner's
 // GitHub OAuth app first. Flip this (and ship the API side) to show
 // the button; until then no dead button is rendered.
-const GITHUB_SIGNIN_ENABLED = false;
 
 const CSS = `
 @font-face{
@@ -172,6 +171,7 @@ export default function Component() {
   const [error, setError] = useState<string | null>(null);
   const [signupsEnabled, setSignupsEnabled] = useState<boolean | null>(null);
   const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [githubEnabled, setGithubEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
@@ -186,10 +186,10 @@ export default function Component() {
   useEffect(() => {
     const err = new URLSearchParams(window.location.search).get("error");
     if (err === "signup-closed") setError("Sign-up is not open yet.");
-    else if (err) setError("Google sign-in did not complete. Please try again.");
+    else if (err) setError("Sign-in did not complete. Please try again.");
     let live = true;
     api.registrationStatus()
-      .then((r) => { if (live) { setSignupsEnabled(r.signupsEnabled); setGoogleEnabled(r.googleEnabled === true); } })
+      .then((r) => { if (live) { setSignupsEnabled(r.signupsEnabled); setGoogleEnabled(r.googleEnabled === true); setGithubEnabled(r.githubEnabled === true); } })
       .catch(() => { if (live) setSignupsEnabled(false); });
     return () => { live = false; };
   }, []);
@@ -271,7 +271,7 @@ export default function Component() {
               <p>{isLogin ? "Sign in to your ZeroSweep account." : "Input your basic details to begin the journey."}</p>
             </div>
 
-            {googleEnabled || GITHUB_SIGNIN_ENABLED ? (
+            {googleEnabled || githubEnabled ? (
               <>
                 <div className="zsa-social">
                   {googleEnabled ? (
@@ -279,7 +279,7 @@ export default function Component() {
                       <GoogleIcon /> Google
                     </a>
                   ) : null}
-                  {GITHUB_SIGNIN_ENABLED ? (
+                  {githubEnabled ? (
                     <a className="zsa-social-btn" href="/api/v1/auth/github">
                       <GithubIcon /> Github
                     </a>

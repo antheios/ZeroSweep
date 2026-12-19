@@ -125,10 +125,22 @@ export class AuthService {
     return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   }
 
+  githubEnabled(): boolean {
+    return Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
+  }
+
   /** Complete a Google sign-in for a verified Google email. Existing
    *  accounts sign in; new accounts are created only while public
    *  sign-up is enabled (the admin switch governs Google too). */
   async googleLogin(email: string, name: string, ip = "unknown") {
+    return this.oauthLogin(email, name, ip, "google");
+  }
+
+  async githubLogin(email: string, name: string, ip = "unknown") {
+    return this.oauthLogin(email, name, ip, "github");
+  }
+
+  private async oauthLogin(email: string, name: string, ip: string, via: "google" | "github") {
     const normalizedEmail = normalizeEmail(email);
     let user = await this.prisma.user.findUnique({
       where: { normalizedEmail },
@@ -154,7 +166,7 @@ export class AuthService {
       const org = await this.prisma.organization.create({ data: { name: orgName, slug } });
       await this.prisma.membership.create({ data: { userId: created.id, organizationId: org.id, role: "OWNER", joinedAt: new Date() } });
       const workspace = await this.prisma.workspace.create({ data: { organizationId: org.id, name: "Default Workspace" } });
-      await this.audit.record({ actorId: created.id, organizationId: org.id, workspaceId: workspace.id, action: "REGISTER", resourceType: "User", resourceId: created.id, metadata: { via: "google" } });
+      await this.audit.record({ actorId: created.id, organizationId: org.id, workspaceId: workspace.id, action: "REGISTER", resourceType: "User", resourceId: created.id, metadata: { via } });
       user = await this.prisma.user.findUnique({
         where: { id: created.id },
         include: { memberships: { where: { status: "ACTIVE" }, take: 1 } },
