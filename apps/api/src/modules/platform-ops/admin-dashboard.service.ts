@@ -1,8 +1,9 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { PRISMA, type PrismaClientLike } from "../../prisma/prisma.module";
 import type { RequestUser } from "../../common/decorators/auth.decorators";
 import { HealthService } from "../../health/health.service";
 import { requirePlatformPermission } from "./permissions";
+import { resolveDashboardRange } from "./dashboard-range";
 import {
   countBy, latestSubscriptions, summarizeRevenue, summarizeSubscriptions, teamSizes,
   type InvoiceRow, type InvoiceTotal, type SubscriptionRow,
@@ -12,8 +13,10 @@ import {
  * Admin dashboard aggregates (deployment-level, for the /admin console).
  * Every number is a real row count or a live health check — nothing is
  * estimated, sampled or invented. Windows are explicit: "current period"
- * is the last 7 days, compared against the 7 days before it; a delta is
- * null when the prior window is empty (no baseline, no percentage).
+ * is the last 7 days, compared against the 7 days before it (or, when the
+ * caller picks `from` and `to`, those days against the same number of days
+ * before them: see dashboard-range.ts); a delta is null when the prior
+ * window is empty (no baseline, no percentage).
  * Tenant data is aggregated as COUNTS ONLY across organizations — the
  * platform plane never leaks tenant content into the admin console.
  */
@@ -24,20 +27,24 @@ export class AdminDashboardService {
     private readonly health: HealthService,
   ) {}
 
-  async dashboard(user: RequestUser) {
+  async dashboard(user: RequestUser, from?: string, to?: string) {
     requirePlatformPermission(user, "VIEW_PLATFORM_HEALTH");
     const now = new Date();
-    const dayMs = 24 * 60 * 60 * 1000;
-    const since14 = new Date(now.getTime() - 14 * dayMs);
-    const since7 = new Date(now.getTime() - 7 * dayMs);
+    let range: ReturnType<typeof resolveDashboardRange>;
+    try {
+      range = resolveDashboardRange(from, to, now);
+    } catch (e) {
+      if (e instanceof RangeError) throw new BadRequestException(e.message);
+      throw e;
+    }
 
     const db = this.prisma as unknown as Record<string, { count: (args?: object) => Promise<number> }>;
     const count = (model: string, where?: object) =>
       db[model].count(where ? { where } : undefined);
     const window = async (model: string) => {
       const [cur, prev] = await Promise.all([
-        count(model, { createdAt: { gte: since7 } }),
-        count(model, { createdAt: { gte: since14, lt: since7 } }),
+        count(model, { createdAt: range.current }),
+        count(model, { createdAt: range.previous }),
       ]);
       return { cur, prev, deltaPct: prev === 0 ? null : Math.round(((cur - prev) / prev) * 100) };
     };
@@ -50,12 +57,12 @@ export class AdminDashboardService {
       count("organization"), count("user"), count("workspace"), count("target"),
       count("scan"), count("finding"),
       window("user"), window("scan"), window("finding"), window("organization"),
-      this.prisma.scan.findMany({ where: { createdAt: { gte: since14 } }, select: { createdAt: true } }),
-      this.prisma.finding.findMany({ where: { createdAt: { gte: since14 } }, select: { createdAt: true } }),
-      this.prisma.user.findMany({ where: { createdAt: { gte: since14 } }, select: { createdAt: true } }),
-      this.prisma.organization.findMany({ where: { createdAt: { gte: since14 } }, select: { createdAt: true } }),
-      this.prisma.workspace.findMany({ where: { createdAt: { gte: since14 } }, select: { createdAt: true } }),
-      this.prisma.target.findMany({ where: { createdAt: { gte: since14 } }, select: { createdAt: true } }),
+      this.prisma.scan.findMany({ where: { createdAt: range.series }, select: { createdAt: true } }),
+      this.prisma.finding.findMany({ where: { createdAt: range.series }, select: { createdAt: true } }),
+      this.prisma.user.findMany({ where: { createdAt: range.series }, select: { createdAt: true } }),
+      this.prisma.organization.findMany({ where: { createdAt: range.series }, select: { createdAt: true } }),
+      this.prisma.workspace.findMany({ where: { createdAt: range.series }, select: { createdAt: true } }),
+      this.prisma.target.findMany({ where: { createdAt: range.series }, select: { createdAt: true } }),
       this.prisma.finding.groupBy({ by: ["severity"], _count: true }),
       this.prisma.scan.groupBy({ by: ["status"], _count: true }),
       this.prisma.user.findMany({
@@ -69,8 +76,7 @@ export class AdminDashboardService {
       this.health.serviceChecks(),
     ]);
 
-    const days: string[] = [];
-    for (let i = 13; i >= 0; i--) days.push(new Date(now.getTime() - i * dayMs).toISOString().slice(0, 10));
+    const days = range.days;
     const bucket = (rows: Array<{ createdAt: Date }>) => {
       const map = new Map(days.map((d) => [d, 0]));
       for (const r of rows) {
@@ -88,6 +94,9 @@ export class AdminDashboardService {
       windows: { users: usersW, scans: scansW, findings: findingsW, organizations: orgsW },
       // a failure in the business figures must not take the rest of the overview down with it
       business: await this.business(now).catch(() => null),
+      // the days the series and the "new in" windows cover (the default is the last 14 days, 7 against 7)
+      range: { from: range.from, to: range.to, days: days.length, windowDays: range.windowDays, custom: range.custom },
+      // (named for the default; with a custom range it holds those days)
       series14d: {
         days,
         scans: bucket(scanRows as Array<{ createdAt: Date }>),

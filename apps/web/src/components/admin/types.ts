@@ -44,6 +44,12 @@ export interface DashboardData {
   counts: { organizations: number; users: number; workspaces: number; targets: number; scans: number; findings: number };
   windows: { users: WindowStat; scans: WindowStat; findings: WindowStat; organizations: WindowStat };
   business?: DashboardBusiness | null;
+  /**
+   * The days the series and the windows cover (added later: an API that predates it sends none, and the page then takes the
+   * last 14 days with 7 against 7). `windowDays` is how long each "new in …" window is; `custom` is false for the default.
+   */
+  range?: { from: string; to: string; days: number; windowDays: number; custom: boolean };
+  /** The series, one entry per day of `range` (named for the default 14 days). */
   series14d: {
     days: string[]; scans: number[]; findings: number[];
     // added later: an API that predates them leaves them out, and the chart then offers fewer series

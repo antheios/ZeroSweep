@@ -123,7 +123,7 @@ export function Src({ children }: { children: ReactNode }) {
  */
 export function PageTitle({ title, lead, more, actions }: { title: string; lead?: ReactNode; more?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+    <div className="relative mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="min-w-0 max-w-[640px] max-sm:w-full">
         <h1 className="text-[26px] font-normal leading-tight tracking-[-0.02em] text-zs-text text-balance md:text-[30px]">{title}</h1>
         {lead ? <p className="mt-1.5 max-w-[640px] text-sm leading-relaxed text-zs-muted">{lead}</p> : null}

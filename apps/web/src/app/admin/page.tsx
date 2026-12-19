@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Delta, DonutCard, OrganizationsCard, UsersCard } from "@/components/admin/business";
 import { AreaChart, dayLabel, sparkSummary } from "@/components/admin/charts";
+import { DateRange, lastDays, type DateRangeValue } from "@/components/admin/date-range";
 import { formatCount, formatDate, formatRelative, formatShare, humanize } from "@/components/admin/format";
 import { BuildingIcon, PulseIcon, ShieldCheckIcon, TriangleIcon, UsersIcon } from "@/components/admin/icons";
 import { Button, Callout, Card, CardHead, Dot, Group, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, type Tone } from "@/components/admin/primitives";
@@ -60,7 +61,10 @@ function OverviewSkeleton() {
 }
 
 export default function AdminOverviewPage() {
-  const { state, reload } = useAdminData<DashboardData>("/platform/dashboard");
+  // the dates the activity chart and the "new in" figures cover: null is the default (the last 14 days, 7 against 7)
+  const [range, setRange] = useState<DateRangeValue | null>(null);
+  const { state, reload } = useAdminData<DashboardData>(range ? `/platform/dashboard?from=${range.from}&to=${range.to}` : "/platform/dashboard");
+  const shown = state.status === "ready" && state.data.range ? { from: state.data.range.from, to: state.data.range.to } : (range ?? lastDays(14));
 
   return (
     <div>
@@ -75,6 +79,7 @@ export default function AdminOverviewPage() {
         actions={
           <>
             {state.status === "ready" ? <span className="text-sm tabular-nums text-zs-muted max-md:hidden">Updated {formatRelative(state.data.generatedAt)}</span> : null}
+            <DateRange value={shown} custom={range !== null} onChange={setRange} />
             <Button variant="primary" onClick={reload} disabled={state.status === "loading"}>Refresh</Button>
           </>
         }
@@ -134,6 +139,7 @@ function Activity({ d }: { d: DashboardData }) {
   const before = half > 0 ? sum(values.slice(values.length - 2 * half, values.length - half)) : 0;
   const pct = before > 0 ? Math.round(((recent - before) / before) * 100) : null;
   const span = `${half} days`;
+  const custom = d.range?.custom === true;
   return (
     <Card labelledBy="h-activity" className="flex flex-col">
       <CardHead
@@ -147,7 +153,7 @@ function Activity({ d }: { d: DashboardData }) {
         {pct !== null ? <Trend pct={pct} good={shown !== "findings"} span={span} /> : null}
       </p>
       <p className="mt-2 text-[13px] tabular-nums text-zs-muted">
-        {name.toLowerCase()} in the last {values.length} days
+        {name.toLowerCase()} in {custom ? "these" : "the last"} {values.length} days
         {pct !== null ? <> · last {half} days {formatCount(recent)} against {formatCount(before)} before</> : null}
         <span className="mt-1 block text-xs text-zs-dim">{days[0] && days[latest] ? `${dayLabel(days[0])} to ${dayLabel(days[latest])}, per day.` : "Per day."} Each series is drawn on its own scale.</span>
       </p>
@@ -155,7 +161,7 @@ function Activity({ d }: { d: DashboardData }) {
         <AreaChart fill height={220} values={values} days={days} label={name} tickOf={dayOfMonth} />
       </div>
       <div className="mt-5">
-        <StatTiles count={3} label={`${name}, last ${values.length} days`}>
+        <StatTiles count={3} label={`${name}, ${custom ? "" : "last "}${values.length} days`}>
           <StatTile label="Peak day" value={formatCount(s.peak)} sub={s.peak > 0 && days[peakAt] ? dayLabel(days[peakAt]) : "—"} />
           <StatTile label="Average" value={formatAverage(s.average)} sub="per day" />
           <StatTile label="Latest" value={formatCount(values[latest])} sub={days[latest] ? dayLabel(days[latest]) : "—"} />
@@ -208,10 +214,11 @@ function SystemStatus({ d, overall }: { d: DashboardData; overall: ReturnType<ty
 
 function Overview({ d, onRefresh }: { d: DashboardData; onRefresh: () => void }) {
   const biz = d.business ?? null;
+  const windowDays = d.range?.windowDays ?? 7;
   const windowFoot = (w: DashboardData["windows"]["users"]) => (
-    <><span className="max-[479px]:basis-full">{formatCount(w.cur)} new in 7 days</span><span aria-hidden="true" className="max-[479px]:hidden">·</span><span className="max-[479px]:hidden">{formatCount(w.prev)} before</span></>
+    <><span className="max-[479px]:basis-full">{formatCount(w.cur)} new in {windowDays} days</span><span aria-hidden="true" className="max-[479px]:hidden">·</span><span className="max-[479px]:hidden">{formatCount(w.prev)} before</span></>
   );
-  const counted = (label: string, value: number, w: DashboardData["windows"]["users"], icon: typeof BuildingIcon, href: string, to: string) => ({ label, value: formatCount(value), delta: <Delta w={w} />, foot: windowFoot(w), icon, href, to });
+  const counted = (label: string, value: number, w: DashboardData["windows"]["users"], icon: typeof BuildingIcon, href: string, to: string) => ({ label, value: formatCount(value), delta: <Delta w={w} span={`${windowDays} days`} />, foot: windowFoot(w), icon, href, to });
   // the stat cards lead with the platform's own counts; money and subscriptions are on the Revenue screen
   const kpis = [
     counted("Organizations", d.counts.organizations, d.windows.organizations, BuildingIcon, "/admin/organizations", "the organizations"),

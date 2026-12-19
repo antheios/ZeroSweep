@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
 import { CurrentUser, type RequestUser } from "../../common/decorators/auth.decorators";
 import { AdminDashboardService } from "./admin-dashboard.service";
 import { PlatformControlService } from "./platform-control.service";
@@ -27,8 +27,8 @@ export class PlatformController {
   ) {}
 
   @Get("dashboard")
-  dashboard(@CurrentUser() user: RequestUser) {
-    return this.dashboardSvc.dashboard(user);
+  dashboard(@CurrentUser() user: RequestUser, @Query("from") from?: string, @Query("to") to?: string) {
+    return this.dashboardSvc.dashboard(user, from, to);
   }
 
   @Get("revenue")

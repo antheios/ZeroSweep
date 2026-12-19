@@ -52,6 +52,8 @@
   --zs-r-tile: 14px;
   /* how strong the tint under a chart line is (the line chart halves it, flat all the way down) */
   --zs-area: 0.42;
+  --zs-chart-glow: 0.75;
+  --zs-pill-hi: 255 255 255;
   --zs-chart-line: 244 244 250;
   /* glass: a card is its colour at this opacity over a blurred copy of what is behind it, with a lit edge along the top.
      --zs-glass-blur is the blur radius; --zs-glow scales the soft colour behind the glass (0 turns it off, the glass stays) */
@@ -112,11 +114,11 @@
   backdrop-filter: blur(var(--zs-glass-blur));
 }
 .zs-admin .zs-glass-pop {
-  background-color: rgb(var(--zs-inset) / 0.9);
+  background-color: rgb(var(--zs-inset) / 0.96);
   -webkit-backdrop-filter: blur(24px) saturate(1.5);
   backdrop-filter: blur(24px) saturate(1.5);
   border-color: var(--zs-glass-edge);
-  box-shadow: inset 0 1px 0 var(--zs-glass-hi), 0 24px 48px -20px rgb(0 0 0 / 0.6);
+  box-shadow: inset 0 1px 0 var(--zs-glass-hi), 0 10px 24px -16px rgb(0 0 0 / 0.5);
 }
 /* A notice that is a warning or an error: the glass with a flat 6% wash of its colour over it (a one-colour layer, no fade),
    and its colour for the edge. The glass under the wash keeps the text on a light, even ground. */
@@ -229,29 +231,29 @@
   background: rgb(var(--zs-line2));
 }
 
-/* The line chart on every screen, all one flat colour (no glow, no fade): a plain line, one even tint under it, and the picked entry as
-   a tall pill of one tint that ends in a ring. */
+/* The line chart on every screen, after the reference: a light line with a soft violet glow, a violet area that fades downward with
+   small squares in it (drawn only below the line), and the picked entry as a tall glassy pill that ends in a ring. The glow is
+   one variable: set --zs-chart-glow to 0 for a plain line. */
 .zs-admin .zs-area-line {
   stroke: rgb(var(--zs-chart-line));
   stroke-width: 2.5px;
   stroke-linecap: round;
   stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgb(var(--zs-violet) / var(--zs-chart-glow))) drop-shadow(0 0 12px rgb(var(--zs-violet) / calc(var(--zs-chart-glow) * 0.55)));
 }
-.zs-admin .zs-area-fill {
-  fill: rgb(var(--zs-violet) / calc(var(--zs-area) * 0.5));
-  stroke: none;
-}
-/* The small squares under the line, drawn only below it (the chart clips this layer to the shape under the curve), the same
-   strength all the way down. */
+.zs-admin .zs-area-fill { stroke: none; }
+.zs-admin .zs-area-top { stop-color: rgb(var(--zs-violet)); stop-opacity: calc(var(--zs-area) * 0.95); }
+.zs-admin .zs-area-bottom { stop-color: rgb(var(--zs-violet)); stop-opacity: 0.05; }
 .zs-admin .zs-area-grid {
   background-image:
-    linear-gradient(rgb(var(--zs-violet) / 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--zs-violet) / 0.1) 1px, transparent 1px);
+    linear-gradient(rgb(var(--zs-violet) / 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--zs-violet) / 0.16) 1px, transparent 1px);
   background-size: 14px 14px;
 }
 .zs-admin .zs-area-pill {
-  background: rgb(var(--zs-violet) / 0.22);
-  border: 1px solid rgb(var(--zs-violet) / 0.35);
+  background: linear-gradient(rgb(var(--zs-pill-hi) / 0.4), rgb(var(--zs-violet) / 0.26) 55%, rgb(var(--zs-violet) / 0.1));
+  border: 1px solid rgb(var(--zs-pill-hi) / 0.28);
+  box-shadow: inset 0 1px 0 rgb(var(--zs-pill-hi) / 0.3);
 }
 .zs-admin .zs-area-dot {
   background: rgb(var(--zs-panel));
@@ -385,6 +387,8 @@
     --zs-sev-high: 194 84 30;
     --zs-violet: 109 74 220;
     --zs-area: 0.2;
+    --zs-chart-glow: 0.3;
+    --zs-pill-hi: 109 74 220;
     --zs-chart-line: 109 74 220;
             /* glass on white: the card is white at 72%, edged in a faint dark line, lit white along the top, with a blue-tinted shadow */
     --zs-glass: 0.72;

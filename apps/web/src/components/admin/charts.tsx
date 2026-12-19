@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
 import { formatCount } from "./format";
 
@@ -142,9 +142,9 @@ function niceScale(peak: number): { max: number; step: number } {
 }
 
 /**
- * A line over a soft area, one point per entry of `values` (`days` holds each entry's key, "2026-10-31" or "2026-10" for months, and `labelOf` turns a key into its text; the pointer,
+ * A line with a soft glow over a violet area that fades downward (small squares in it), one point per entry of `values` (`days` holds each entry's key, "2026-10-31" or "2026-10" for months, and `labelOf` turns a key into its text; the pointer,
  * a finger or the arrow keys pick an entry). The axis tops out at a rounded-up value with a labelled line at each step; every entry has its label under
- * the line (every second one on a narrow screen). The picked entry, or the latest at rest, is a tall translucent pill
+ * the line (fewer when there are many, and on a narrow screen). The picked entry, or the latest at rest, is a tall translucent pill
  * rising from the axis to a ring on the line, with its figure on a white badge above it. The line is smoothed between
  * real values only (see `curve`). With `fill`, in a column that is taller than the chart needs, the plot takes the spare height.
  */
@@ -168,6 +168,11 @@ export function AreaChart({
   const side = (i: number) => (i === 0 ? "first" : i === last ? "last" : "mid");
   const place = (i: number) => (side(i) === "first" ? "" : side(i) === "last" ? "-translate-x-full" : "-translate-x-1/2");
   const tick = tickOf ?? labelOf;
+  const fade = useId().replace(/[^a-zA-Z0-9]/g, "");
+  // How many labels fit under the line: one in every `stepWide` entries (counting back from the latest) on a wide plot, one in every
+  // `stepNarrow` below 520px. A day or a month each fit; 90 days show about every fifth.
+  const stepWide = Math.max(1, Math.ceil(count / 18));
+  const stepNarrow = stepWide * Math.max(1, Math.ceil(count / 7 / stepWide)); // a multiple of the wide step, so the narrow labels are some of the wide ones
   const reading = picked !== null && picked <= last ? `${days[picked] ? labelOf(days[picked]) : ""}: ${format(values[picked])} ${label.toLowerCase()}` : "";
 
   return (
@@ -187,13 +192,19 @@ export function AreaChart({
           {count > 1 ? <span className="zs-area-grid absolute inset-0" style={{ clipPath: underCurve(xs, ys) }} /> : null}
           {count > 0 ? (
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" focusable="false">
-              {count > 1 ? <path d={`${line} L${xs[last]} 100 L${xs[0]} 100 Z`} className="zs-area-fill" /> : null}
+              <defs>
+                <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" className="zs-area-top" />
+                  <stop offset="1" className="zs-area-bottom" />
+                </linearGradient>
+              </defs>
+              {count > 1 ? <path d={`${line} L${xs[last]} 100 L${xs[0]} 100 Z`} className="zs-area-fill" style={{ fill: `url(#${fade})` }} /> : null}
               <path d={line} fill="none" className="zs-area-line" vectorEffect="non-scaling-stroke" />
             </svg>
           ) : null}
           {at !== null ? (
             <>
-              <span className="zs-area-pill absolute bottom-0 w-[22px] -translate-x-1/2 rounded-full" style={{ left: `${xOf(at)}%`, height: `${100 - ys[at]}%`, minHeight: 4 }} />
+              <span className="zs-area-pill absolute bottom-0 w-[26px] -translate-x-1/2 rounded-full" style={{ left: `${xOf(at)}%`, height: `${100 - ys[at]}%`, minHeight: 4 }} />
               <span className="zs-area-dot absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${xOf(at)}%`, top: `${ys[at]}%` }} />
               <span
                 className={cn("absolute whitespace-nowrap rounded-full bg-zs-text px-2.5 py-0.5 text-xs font-medium tabular-nums text-zs-on-accent shadow-sm", place(at))}
@@ -221,7 +232,7 @@ export function AreaChart({
           ? days.map((key, i) => (
               <span
                 key={key}
-                className={cn("absolute top-0 whitespace-nowrap leading-6", place(i), (last - i) % 2 === 1 && "max-[519px]:hidden")}
+                className={cn("absolute top-0 whitespace-nowrap leading-6", place(i), (last - i) % stepWide !== 0 ? "hidden" : (last - i) % stepNarrow !== 0 && "max-[519px]:hidden")}
                 style={{ left: `${xOf(i)}%` }}
               >
                 {tick(key)}
