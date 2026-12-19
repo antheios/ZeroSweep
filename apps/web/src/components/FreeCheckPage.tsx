@@ -74,7 +74,7 @@ export function FreeCheckPage() {
           ZeroSweep
         </Link>
         <span className="spacer" />
-        <Link className="btn-dark" href="/login">Sign in</Link>
+        <Link className="signin" href="/login">Sign in</Link>
       </header>
 
       <div className="wrap">
