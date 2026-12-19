@@ -62,7 +62,7 @@ export function LegalHero({ title, intro, active }: { title: string; intro: stri
         @media(min-width:768px){.legal-hero .btn{padding:16px 48px;font-size:16px}}
         .legal-hero .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:560px}
         @media(min-width:768px){.legal-hero .tabs{gap:10px}.legal-hero .tabs a{font-size:13px;letter-spacing:.12em;padding:8px 10px}}
-        .legal-hero .tabs a{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-height:40px;color:#D7E2EA;text-decoration:none;border:1px solid #333;border-radius:999px;padding:8px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:center;white-space:nowrap}
+        .legal-hero .tabs a{flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-height:40px;color:#D7E2EA;text-decoration:none;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.05);backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);padding:8px 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:center;white-space:nowrap}
         .legal-hero .tabs a.on{background:#D7E2EA;color:#0C0C0C;font-weight:600}
         .legal-doc{font-family:'Kanit',sans-serif;max-width:820px;margin:0 auto;padding:10px 20px 90px;background:#0C0C0C}
         .legal-doc section section{border-top:1px solid #26262b;padding:26px 0}

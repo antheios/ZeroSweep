@@ -58,7 +58,7 @@ export function CookieConsent() {
       role="region"
       aria-label="Cookie consent"
       className="zs-cookie-banner fixed inset-x-2 bottom-0 z-50 mx-auto max-h-[86vh] max-w-[1060px] overflow-y-auto rounded-t-[18px] border border-b-0 border-white/10 text-[#f5f6f6] shadow-[0_18px_44px_rgba(0,0,0,0.42)] sm:inset-x-6 sm:rounded-t-[20px]"
-      style={{ background: "linear-gradient(180deg, rgba(20,21,22,0.94), #141516 22%)", paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ background: "linear-gradient(180deg, rgba(28,30,32,0.72), rgba(20,21,22,0.82) 22%)", backdropFilter: "blur(18px) saturate(150%)", WebkitBackdropFilter: "blur(18px) saturate(150%)", paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <style>{`@keyframes zs-cookie-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 .zs-cookie-banner { animation: zs-cookie-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
