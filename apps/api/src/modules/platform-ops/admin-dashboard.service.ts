@@ -14,8 +14,8 @@ import {
  * Every number is a real row count or a live health check — nothing is
  * estimated, sampled or invented. Windows are explicit: "current period"
  * is the last 7 days, compared against the 7 days before it (or, when the
- * caller picks `from` and `to`, those days against the same number of days
- * before them: see dashboard-range.ts); a delta is null when the prior
+ * caller picks `from` and `to`, that span against the same length of time
+ * before it: see dashboard-range.ts); a delta is null when the prior
  * window is empty (no baseline, no percentage).
  * Tenant data is aggregated as COUNTS ONLY across organizations — the
  * platform plane never leaks tenant content into the admin console.
@@ -78,12 +78,12 @@ export class AdminDashboardService {
 
     const days = range.days;
     const bucket = (rows: Array<{ createdAt: Date }>) => {
-      const map = new Map(days.map((d) => [d, 0]));
+      const counts = days.map(() => 0);
       for (const r of rows) {
-        const key = new Date(r.createdAt).toISOString().slice(0, 10);
-        if (map.has(key)) map.set(key, (map.get(key) ?? 0) + 1);
+        const i = range.bucketOf(new Date(r.createdAt));
+        if (i >= 0) counts[i] += 1;
       }
-      return days.map((d) => map.get(d) ?? 0);
+      return counts;
     };
     const byStatus = (rows: Array<{ status: string; _count: number }>) =>
       Object.fromEntries(rows.map((r) => [r.status, r._count]));
@@ -94,9 +94,10 @@ export class AdminDashboardService {
       windows: { users: usersW, scans: scansW, findings: findingsW, organizations: orgsW },
       // a failure in the business figures must not take the rest of the overview down with it
       business: await this.business(now).catch(() => null),
-      // the days the series and the "new in" windows cover (the default is the last 14 days, 7 against 7)
-      range: { from: range.from, to: range.to, days: days.length, windowDays: range.windowDays, custom: range.custom },
-      // (named for the default; with a custom range it holds those days)
+      // what the series and the "new in" windows cover (the default is the last 14 days, 7 against 7): `step` is what one point is
+      // (a day or an hour), `windowMs` how long a "new in" window is
+      range: { from: range.from, to: range.to, days: days.length, step: range.step, windowDays: range.windowDays, windowMs: range.windowMs, custom: range.custom },
+      // (named for the default; with a custom range it holds those days or hours: the start of each, a day or an instant)
       series14d: {
         days,
         scans: bucket(scanRows as Array<{ createdAt: Date }>),

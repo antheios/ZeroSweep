@@ -48,8 +48,9 @@ export interface DashboardData {
    * The days the series and the windows cover (added later: an API that predates it sends none, and the page then takes the
    * last 14 days with 7 against 7). `windowDays` is how long each "new in …" window is; `custom` is false for the default.
    */
-  range?: { from: string; to: string; days: number; windowDays: number; custom: boolean };
-  /** The series, one entry per day of `range` (named for the default 14 days). */
+  /** What the series and the "new in" windows cover. `from`/`to` are days ("2026-12-05", the default) or ISO instants (a picked span); `step` is what one point is (a day when absent); `windowMs` is how long a window is (windowDays days when absent). */
+  range?: { from: string; to: string; days: number; step?: "day" | "hour"; windowDays: number; windowMs?: number; custom: boolean };
+  /** The series, one entry per point of `range` (named for the default 14 days): `days` holds the start of each, a day or an instant. */
   series14d: {
     days: string[]; scans: number[]; findings: number[];
     // added later: an API that predates them leaves them out, and the chart then offers fewer series

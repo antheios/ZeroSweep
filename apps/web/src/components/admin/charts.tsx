@@ -174,7 +174,7 @@ function niceScale(peak: number): { max: number; step: number } {
 export function AreaChart({
   values, days, label, unit = "day", format = formatCount, labelOf = unit === "month" ? monthLabel : dayLabel, tickOf, height = 200, fill = false,
 }: {
-  values: number[]; days: string[]; label: string; unit?: "day" | "month"; format?: (n: number) => string;
+  values: number[]; days: string[]; label: string; unit?: "day" | "hour" | "month"; format?: (n: number) => string;
   labelOf?: (key: string) => string; tickOf?: (key: string) => string; height?: number; fill?: boolean;
 }) {
   const count = values.length;
