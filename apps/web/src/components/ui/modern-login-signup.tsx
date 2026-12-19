@@ -15,9 +15,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, ApiError, setToken } from "@/lib/api-client";
 
-// GitHub sign-in is built but not enabled: it needs the owner's
-// GitHub OAuth app first. Flip this (and ship the API side) to show
-// the button; until then no dead button is rendered.
+// Google/GitHub buttons show only when the deployment has that OAuth
+// provider configured (registration-status reports both flags).
 
 const CSS = `
 @font-face{
@@ -119,6 +118,31 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){
   .zsa-form,.zsa-hero-child{animation:none;opacity:1}
 }
+/* Mobile welcome screen (owner-approved preview 2026-12-19): shown
+   first on phone/tablet only; desktop never sees it. Get Started
+   opens sign-up, Log in opens sign-in. */
+.zsa-welcome{display:none}
+@media (max-width:1023px){
+  .zsa-main.zsa-welcome-mode{padding:0}
+  .zsa-welcome-mode .zsa-hero,.zsa-welcome-mode .zsa-form-section{display:none}
+  .zsa-welcome-mode .zsa-welcome{position:relative;display:flex;flex-direction:column;width:100%;min-height:100dvh;overflow:hidden;background:#0a0a0c;padding:40vh 32px 40px;box-sizing:border-box}
+  .zsa-welcome::after{content:'';position:absolute;inset:0;opacity:0.85;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.8'/%3E%3C/svg%3E")}
+  .zsa-welcome-bg{position:absolute;left:0;right:0;top:0;height:58vh;-webkit-mask-image:linear-gradient(to bottom,black 55%,transparent 100%);mask-image:linear-gradient(to bottom,black 55%,transparent 100%)}
+  .zsa-welcome-bg img{width:100%;height:100%;object-fit:cover;object-position:top;opacity:0.9;display:block}
+  .zsa-welcome-shade{position:absolute;inset:0;background:linear-gradient(to right,rgba(0,0,0,0.45),rgba(0,0,0,0.1) 50%,transparent)}
+  .zsa-welcome-body{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .zsa-welcome-logo{width:56px;height:56px;object-fit:cover}
+  .zsa-welcome h1{margin:20px 0 0;font-size:27px;font-weight:700;white-space:nowrap;line-height:1.25;letter-spacing:-0.025em}
+  .zsa-welcome-sub{margin:12px 0 0;max-width:320px;font-size:15px;line-height:1.625;color:rgba(255,255,255,0.7)}
+  .zsa-welcome-cta{margin-top:32px;display:flex;height:56px;width:100%;align-items:center;justify-content:center;border:none;border-radius:999px;background:#fff;color:#000;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;transition:background 0.15s}
+  .zsa-welcome-cta:hover{background:rgba(255,255,255,0.9)}
+  .zsa-welcome-login{margin:20px 0 0;font-size:15px;color:rgba(255,255,255,0.7)}
+  .zsa-welcome-login button{color:#fff;font-weight:600;background:none;border:none;padding:0;cursor:pointer;font-size:inherit;font-family:inherit}
+  .zsa-welcome-login button:hover{text-decoration:underline}
+  .zsa-welcome-terms{margin:auto 0 0;padding-top:56px;text-align:center;font-size:13px;line-height:1.625;color:rgba(255,255,255,0.45)}
+  .zsa-welcome-terms a{color:rgba(255,255,255,0.7);text-decoration:none}
+  .zsa-welcome-terms a:hover{text-decoration:underline}
+}
 `;
 
 function GoogleIcon() {
@@ -174,6 +198,10 @@ export default function Component() {
   const [githubEnabled, setGithubEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  // Mobile welcome screen first; dismissed by Get Started / Log in,
+  // and skipped entirely when arriving with an auth error (deep link
+  // back from an OAuth flow must land on the form, not the welcome).
+  const [showWelcome, setShowWelcome] = useState(true);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1023px)");
@@ -185,6 +213,7 @@ export default function Component() {
 
   useEffect(() => {
     const err = new URLSearchParams(window.location.search).get("error");
+    if (err) setShowWelcome(false);
     if (err === "signup-closed") setError("Sign-up is not open yet.");
     else if (err) setError("Sign-in did not complete. Please try again.");
     let live = true;
@@ -227,7 +256,36 @@ export default function Component() {
   return (
     <div className="zsa-root">
       <style>{CSS}</style>
-      <main className="zsa-main">
+      <main className={`zsa-main${showWelcome ? " zsa-welcome-mode" : ""}`}>
+        {/* Mobile welcome screen (hidden on desktop by CSS) */}
+        <section className="zsa-welcome">
+          <div className="zsa-welcome-bg" aria-hidden="true">
+            <img src="/welcome-bg.jpg" alt="" />
+            <div className="zsa-welcome-shade" />
+          </div>
+          <div className="zsa-welcome-body">
+            <img className="zsa-welcome-logo" src="/logo-transparent.png" alt="ZeroSweep" />
+            <h1>Welcome to ZeroSweep</h1>
+            <p className="zsa-welcome-sub">Find your website&apos;s weak points before attackers do.</p>
+            <button
+              type="button"
+              className="zsa-welcome-cta"
+              onClick={() => { switchMode(false); setShowWelcome(false); }}
+            >
+              Get Started
+            </button>
+            <p className="zsa-welcome-login">
+              Already have an account?{" "}
+              <button type="button" onClick={() => { switchMode(true); setShowWelcome(false); }}>Log in</button>
+            </p>
+            <p className="zsa-welcome-terms">
+              By tapping Get Started, I agree with the{" "}
+              <Link href="/legal/terms">Terms of Service</Link> and{" "}
+              <Link href="/legal/privacy">Privacy Policy</Link>.
+            </p>
+          </div>
+        </section>
+
         {/* Left column: hero (desktop only) */}
         <section className="zsa-hero">
           <video autoPlay muted loop playsInline poster="/auth-aurora-poster.jpg" aria-hidden="true">
