@@ -21,12 +21,15 @@ export default function MembersPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [invite, setInvite] = useState({ email: "", role: "VIEWER" });
   const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [orgName, setOrgName] = useState("");
 
   const load = useCallback(async () => {
     try {
       const me = await apiFetch<{ organizationId: string }>("/auth/me");
       setOrgId(me.organizationId);
       setMembers(await apiFetch<MemberRow[]>(`/organizations/${me.organizationId}/members`));
+      const org = await apiFetch<{ name: string }>("/organizations/current").catch(() => null);
+      if (org) setOrgName(org.name);
     } catch (e) { setError((e as Error).message); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -41,6 +44,14 @@ export default function MembersPage() {
       <PageHeader eyebrow="Settings" title="Organization members" body="Directory, roles, invitations and membership state. Sensitive authentication material is never shown here." />
       {error && <p className="text-sm text-red-400">{error}</p>}
       {notice && <p className="text-sm text-emerald-400">{notice}</p>}
+      <Card>
+        <h2 className="font-semibold">Organization name</h2>
+        <p className="mt-1 text-sm text-slate-400">Decide or change it anytime. Sign-up does not ask for it.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input className="rounded bg-slate-900 px-3 py-2 text-sm" placeholder="Organization name" value={orgName} onChange={(e) => setOrgName(e.target.value)} />
+          <button className="rounded bg-sky-600 px-4 py-2 text-sm" onClick={() => void act(() => apiFetch("/organizations/current", { method: "PATCH", body: JSON.stringify({ name: orgName }) }), "Organization name saved.")}>Save name</button>
+        </div>
+      </Card>
       <Card>
         <h2 className="font-semibold">Members</h2>
         <table className="mt-3 w-full text-sm">

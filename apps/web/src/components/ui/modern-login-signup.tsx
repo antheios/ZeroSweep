@@ -186,7 +186,6 @@ export default function Component() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [organizationName, setOrganizationName] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   // Sessions already stay logged in (HttpOnly cookie + refresh), so
   // Remember me starts ticked to reflect that; it does not change
@@ -230,7 +229,7 @@ export default function Component() {
     try {
       const res = isLogin
         ? await api.login(email, password)
-        : await api.register(`${firstName.trim()} ${lastName.trim()}`, email, password, organizationName, ageConfirmed);
+        : await api.register(`${firstName.trim()} ${lastName.trim()}`, email, password, `${firstName.trim()} Workspace`, ageConfirmed);
       setToken(res.accessToken);
       router.replace("/");
     } catch (err) {
@@ -369,10 +368,6 @@ export default function Component() {
                         <label htmlFor="zs-last-name">Last Name</label>
                         <input className="zsa-input" id="zs-last-name" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Doe" required autoComplete="family-name" />
                       </div>
-                    </div>
-                    <div className="zsa-field">
-                      <label htmlFor="zs-org">Organization</label>
-                      <input className="zsa-input" id="zs-org" value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} placeholder="Your company or workspace" required autoComplete="organization" />
                     </div>
                   </>
                 ) : null}
