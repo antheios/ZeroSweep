@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Delta, modeLabel } from "@/components/admin/business";
 import { AreaChart, ArcGauge, DonutChart, SegStrip, TickRow, monthLabel, sparkSummary } from "@/components/admin/charts";
 import { formatCount, formatDate, formatMoney, formatMoneyCompact, formatRelative, humanize } from "@/components/admin/format";
 import { CoinIcon, LayersIcon, PulseIcon, TicketIcon, ArrowUpRightIcon, type IconProps } from "@/components/admin/icons";
+import type { Layout } from "@/components/admin/layout";
+import { SortGroup, useScreenLayout } from "@/components/admin/sortable";
 import { Button, Callout, Card, PageTitle, Pill, SectionLabel, Segmented, TabLabel, TableWrap, Tabs, Td, TextLink, Th, Tile } from "@/components/admin/primitives";
 import { EmptyBlock, Section, Skeleton } from "@/components/admin/states";
 import type { RevenueCurrencyReport, RevenueInvoiceLine, RevenueReport } from "@/components/admin/types";
@@ -111,7 +113,27 @@ function InvoiceTable({ label, lines, currency, paid }: { label: string; lines: 
   );
 }
 
+/**
+ * The order the screen starts in: the four sections, and the cards of each row. Hold a card (or a section's label) and move it to
+ * put it elsewhere in its own row; the order is kept on this device (SortGroup). The attention line and the note at the foot stay put.
+ */
+function revenueSpec(hasCurrency: boolean): Layout {
+  return {
+    sections: ["revenue", ...(hasCurrency ? ["sources", "collections"] : []), "subscriptions"],
+    lists: { figures: ["paid", "outstanding", "average"], headline: ["trend", "side"], sources: ["models", "top", "best"], subs: ["plans", "coming"] },
+  };
+}
+const LABELS: Record<string, string> = {
+  revenue: "Revenue", sources: "Where it comes from", collections: "Collections", subscriptions: "Subscriptions", paid: "Paid, 12 months", outstanding: "Outstanding",
+  average: "Average invoice", trend: "Paid, last 30 days", side: "Collection", models: "By plan type", top: "Top organizations", best: "Best month", plans: "Subscriptions by plan", coming: "Coming up",
+};
+const labelOf = (id: string) => LABELS[id] ?? id;
+
 function RevenueBody({ r, onRefresh }: { r: RevenueReport; onRefresh: () => void }) {
+  const hasCurrency = r.currencies.length > 0;
+  const spec = useMemo(() => revenueSpec(hasCurrency), [hasCurrency]);
+  const { layout, change } = useScreenLayout("revenue", spec);
+  const setList = (id: string) => (next: string[]) => change({ ...layout, lists: { ...layout.lists, [id]: next } });
   const [code, setCode] = useState(r.currencies[0]?.currency ?? "");
   const c: RevenueCurrencyReport | null = r.currencies.find((x) => x.currency === code) ?? r.currencies[0] ?? null;
   const s = r.subscriptions;
@@ -128,34 +150,34 @@ function RevenueBody({ r, onRefresh }: { r: RevenueReport; onRefresh: () => void
         </Callout>
       ) : null}
 
-      <div className="grid gap-3">
-        <SectionLabel id="sec-revenue" right={r.currencies.length > 1 ? <Segmented scroll label="Currency shown" value={c?.currency ?? ""} onChange={setCode} options={r.currencies.map((x) => ({ id: x.currency, label: x.currency }))} /> : undefined}>Revenue</SectionLabel>
-        {c === null ? (
-          <Card labelledBy="h-rev-none">
-            <Title id="h-rev-none">No priced invoices yet</Title>
-            <div className="mt-4"><EmptyBlock title="Nothing to total" action={<Button onClick={onRefresh}>Check again</Button>}>Revenue appears once billing records an invoice with an amount and a currency.</EmptyBlock></div>
-          </Card>
-        ) : <Headline c={c} months={r.months} truncated={r.invoices.truncated} counts={r.invoices} />}
-      </div>
-
-      {c !== null ? (
-        <div id="sources" className="grid scroll-mt-4 gap-3">
-          <SectionLabel id="sec-sources">Where it comes from</SectionLabel>
-          <Sources c={c} months={r.months} />
-        </div>
-      ) : null}
-
-      {c !== null ? (
-        <div id="collections" className="grid scroll-mt-4 gap-3">
-          <SectionLabel id="sec-collections">Collections</SectionLabel>
-          <Collections c={c} />
-        </div>
-      ) : null}
-
-      <div id="subscriptions" className="grid scroll-mt-4 gap-3">
-        <SectionLabel id="sec-subscriptions">Subscriptions</SectionLabel>
-        <SubscriptionSections r={r} />
-      </div>
+      <SortGroup ids={layout.sections} onReorder={(next) => change({ ...layout, sections: next })} handle labelOf={labelOf} className="grid gap-8">
+        {(section) => section === "revenue" ? (
+          <div className="grid gap-3">
+            <SectionLabel drag id="sec-revenue" right={r.currencies.length > 1 ? <Segmented scroll label="Currency shown" value={c?.currency ?? ""} onChange={setCode} options={r.currencies.map((x) => ({ id: x.currency, label: x.currency }))} /> : undefined}>Revenue</SectionLabel>
+            {c === null ? (
+              <Card labelledBy="h-rev-none">
+                <Title id="h-rev-none">No priced invoices yet</Title>
+                <div className="mt-4"><EmptyBlock title="Nothing to total" action={<Button onClick={onRefresh}>Check again</Button>}>Revenue appears once billing records an invoice with an amount and a currency.</EmptyBlock></div>
+              </Card>
+            ) : <Headline c={c} months={r.months} truncated={r.invoices.truncated} counts={r.invoices} layout={layout} setList={setList} />}
+          </div>
+        ) : section === "sources" && c !== null ? (
+          <div id="sources" className="grid scroll-mt-4 gap-3">
+            <SectionLabel drag id="sec-sources">Where it comes from</SectionLabel>
+            <Sources c={c} months={r.months} ids={layout.lists.sources} onReorder={setList("sources")} />
+          </div>
+        ) : section === "collections" && c !== null ? (
+          <div id="collections" className="grid scroll-mt-4 gap-3">
+            <SectionLabel drag id="sec-collections">Collections</SectionLabel>
+            <Collections c={c} />
+          </div>
+        ) : (
+          <div id="subscriptions" className="grid scroll-mt-4 gap-3">
+            <SectionLabel drag id="sec-subscriptions">Subscriptions</SectionLabel>
+            <SubscriptionSections r={r} ids={layout.lists.subs} onReorder={setList("subs")} />
+          </div>
+        )}
+      </SortGroup>
 
       {r.invoices.unpriced > 0 ? (
         <p className="text-xs leading-relaxed text-zs-muted">
@@ -181,6 +203,22 @@ function Swipe({ label, children }: { label: string; children: ReactNode }) {
     >
       {children}
     </div>
+  );
+}
+
+/** A Swipe row whose cards can be rearranged: `grow` gives each card's share of the row from 820 px (a flex value). */
+function SortSwipe({ label, ids, onReorder, grow, children }: { label: string; ids: string[]; onReorder: (next: string[]) => void; grow: Record<string, string>; children: (id: string) => ReactNode }) {
+  return (
+    <SortGroup
+      ids={ids}
+      onReorder={onReorder}
+      labelOf={labelOf}
+      groupProps={{ role: "region", "aria-label": label, tabIndex: 0 }}
+      className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:-mx-8 md:scroll-px-8 md:px-8 min-[820px]:mx-0 min-[820px]:flex-wrap min-[820px]:snap-none min-[820px]:gap-4 min-[820px]:overflow-visible min-[820px]:px-0 min-[820px]:pb-0 [&::-webkit-scrollbar]:hidden"
+      itemClass={Object.fromEntries(ids.map((id) => [id, cn("flex w-[78%] max-w-[340px] flex-none snap-start min-[820px]:w-auto min-[820px]:max-w-none", grow[id])]))}
+    >
+      {children}
+    </SortGroup>
   );
 }
 
@@ -249,7 +287,7 @@ function InvoiceStatus({ id, counts }: { id: string; counts: RevenueReport["invo
  * The top of the screen: the three small figures, then one big card with the last 30 days of paid money as a large figure and the
  * month-by-month chart right under it, beside how much of what was invoiced has been collected (on a phone those two cards follow as a row).
  */
-function Headline({ c, months: keys, truncated, counts }: { c: RevenueCurrencyReport; months: string[]; truncated: boolean; counts: RevenueReport["invoices"] }) {
+function Headline({ c, months: keys, truncated, counts, layout, setList }: { c: RevenueCurrencyReport; months: string[]; truncated: boolean; counts: RevenueReport["invoices"]; layout: Layout; setList: (id: string) => (next: string[]) => void }) {
   const cur = c.currency;
   const { average } = sparkSummary(c.monthly);
   const avgInvoice = c.paidInvoices12m > 0 ? Math.round(c.paid12m / c.paidInvoices12m) : null;
@@ -260,35 +298,52 @@ function Headline({ c, months: keys, truncated, counts }: { c: RevenueCurrencyRe
   const shortMonth = (key: string) => monthLabel(key).split(" ")[0];
   return (
     <>
-      <Swipe label="Revenue figures, swipe sideways">
-        <Slot grow="min-[820px]:flex-[1_1_220px]"><Stat label="Paid, 12 months" value={big(c.paid12m)} exact={formatMoney(c.paid12m, cur)} icon={PulseIcon} href="#revenue-trend" to="the monthly chart"
-          note={`${formatCount(c.paidInvoices12m)} ${c.paidInvoices12m === 1 ? "invoice" : "invoices"}`} /></Slot>
-        <Slot grow="min-[820px]:flex-[1_1_220px]"><Stat label="Outstanding" value={big(c.outstanding)} exact={formatMoney(c.outstanding, cur)} icon={TicketIcon} href="#collections" to="the invoices" note="not yet paid" /></Slot>
-        <Slot grow="min-[820px]:flex-[1_1_220px]"><Stat label="Average invoice" value={avgInvoice === null ? "—" : big(avgInvoice)} exact={avgInvoice === null ? undefined : formatMoney(avgInvoice, cur)} icon={LayersIcon} href="#sources" to="where revenue comes from" note="paid, 12 months" /></Slot>
-      </Swipe>
+      <SortSwipe
+        label="Revenue figures, swipe sideways"
+        ids={layout.lists.figures}
+        onReorder={setList("figures")}
+        grow={{ paid: "min-[820px]:flex-[1_1_220px]", outstanding: "min-[820px]:flex-[1_1_220px]", average: "min-[820px]:flex-[1_1_220px]" }}
+      >
+        {(id) => id === "paid" ? (
+          <Stat label="Paid, 12 months" value={big(c.paid12m)} exact={formatMoney(c.paid12m, cur)} icon={PulseIcon} href="#revenue-trend" to="the monthly chart"
+            note={`${formatCount(c.paidInvoices12m)} ${c.paidInvoices12m === 1 ? "invoice" : "invoices"}`} />
+        ) : id === "outstanding" ? (
+          <Stat label="Outstanding" value={big(c.outstanding)} exact={formatMoney(c.outstanding, cur)} icon={TicketIcon} href="#collections" to="the invoices" note="not yet paid" />
+        ) : (
+          <Stat label="Average invoice" value={avgInvoice === null ? "—" : big(avgInvoice)} exact={avgInvoice === null ? undefined : formatMoney(avgInvoice, cur)} icon={LayersIcon} href="#sources" to="where revenue comes from" note="paid, 12 months" />
+        )}
+      </SortSwipe>
 
-      <div className="flex flex-wrap items-stretch gap-3 min-[480px]:gap-4">
-        <Card id="revenue-trend" labelledBy="h-trend" className="flex flex-[2_1_520px] scroll-mt-4 flex-col p-4 min-[480px]:p-6">
-          <Title id="h-trend" icon={CoinIcon} right={<Tag>{cur}</Tag>}>Paid, last 30 days</Title>
-          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="text-[44px] font-medium leading-none tracking-tight tabular-nums text-zs-text min-[480px]:text-[60px]">{big(c.paid30)}</span>
-            <Change w={window(c.paid30, c.paidPrev30)} span="30 days" />
-          </p>
-          <p className="mt-2.5 text-xs tabular-nums text-zs-dim"><span className="text-zs-muted">{formatMoney(c.paid30, cur)}</span> · {formatMoney(c.paidPrev30, cur)} in the 30 days before</p>
-          <div className="mt-6 flex flex-1 flex-col"><AreaChart fill height={260} values={c.monthly} days={keys} unit="month" tickOf={shortMonth} label={`Paid ${cur}`} format={(n) => formatMoneyCompact(n, cur)} /></div>
-          <p className="mt-3 text-xs text-zs-dim">Paid by month, last 12 months. The newest month is still running.{truncated ? " More than 20,000 invoices were recorded in the last 12 months, so these monthly figures use the newest 20,000; the totals are not affected." : ""}</p>
-          <ul className="mt-4 grid grid-cols-3 gap-x-3 border-t border-zs-line pt-4 min-[480px]:gap-x-0 min-[480px]:divide-x min-[480px]:divide-zs-line">
-            <li className="min-w-0 min-[480px]:pr-4"><Tile bare label="Average month" value={formatMoneyCompact(average, cur)} /></li>
-            <li className="min-w-0 min-[480px]:px-4"><Tile bare label="This month" value={formatMoneyCompact(c.monthly[now] ?? 0, cur)} sub="so far" /></li>
-            <li className="min-w-0 min-[480px]:pl-4"><Tile bare label="Last month" value={formatMoneyCompact(c.monthly[now - 1] ?? 0, cur)} /></li>
-          </ul>
-        </Card>
-
-        <div className="hidden min-w-0 flex-[1_1_300px] flex-col gap-4 min-[820px]:flex">
-          <Collected id="h-collected" c={c} collected={collected} />
-          <InvoiceStatus id="h-invoice-status" counts={counts} />
-        </div>
-      </div>
+      <SortGroup
+        ids={layout.lists.headline}
+        onReorder={setList("headline")}
+        labelOf={labelOf}
+        className="flex flex-wrap items-stretch gap-3 min-[480px]:gap-4"
+        itemClass={{ trend: "flex-[2_1_520px]", side: "hidden flex-[1_1_300px] min-[820px]:block" }}
+      >
+        {(id) => id === "trend" ? (
+          <Card id="revenue-trend" labelledBy="h-trend" className="flex scroll-mt-4 flex-col p-4 min-[480px]:p-6">
+            <Title id="h-trend" icon={CoinIcon} right={<Tag>{cur}</Tag>}>Paid, last 30 days</Title>
+            <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="text-[44px] font-medium leading-none tracking-tight tabular-nums text-zs-text min-[480px]:text-[60px]">{big(c.paid30)}</span>
+              <Change w={window(c.paid30, c.paidPrev30)} span="30 days" />
+            </p>
+            <p className="mt-2.5 text-xs tabular-nums text-zs-dim"><span className="text-zs-muted">{formatMoney(c.paid30, cur)}</span> · {formatMoney(c.paidPrev30, cur)} in the 30 days before</p>
+            <div className="mt-6 flex flex-1 flex-col"><AreaChart fill height={260} values={c.monthly} days={keys} unit="month" tickOf={shortMonth} label={`Paid ${cur}`} format={(n) => formatMoneyCompact(n, cur)} /></div>
+            <p className="mt-3 text-xs text-zs-dim">Paid by month, last 12 months. The newest month is still running.{truncated ? " More than 20,000 invoices were recorded in the last 12 months, so these monthly figures use the newest 20,000; the totals are not affected." : ""}</p>
+            <ul className="mt-4 grid grid-cols-3 gap-x-3 border-t border-zs-line pt-4 min-[480px]:gap-x-0 min-[480px]:divide-x min-[480px]:divide-zs-line">
+              <li className="min-w-0 min-[480px]:pr-4"><Tile bare label="Average month" value={formatMoneyCompact(average, cur)} /></li>
+              <li className="min-w-0 min-[480px]:px-4"><Tile bare label="This month" value={formatMoneyCompact(c.monthly[now] ?? 0, cur)} sub="so far" /></li>
+              <li className="min-w-0 min-[480px]:pl-4"><Tile bare label="Last month" value={formatMoneyCompact(c.monthly[now - 1] ?? 0, cur)} /></li>
+            </ul>
+          </Card>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <Collected id="h-collected" c={c} collected={collected} />
+            <InvoiceStatus id="h-invoice-status" counts={counts} />
+          </div>
+        )}
+      </SortGroup>
 
       <div className="min-[820px]:hidden">
         <Swipe label="Collection, swipe sideways">
@@ -304,15 +359,20 @@ const MODE_COLOR: Record<string, string> = {
   ENTERPRISE: "rgb(var(--zs-violet))", SAAS: "rgb(var(--zs-accent))", SELF_HOSTED: "rgb(var(--zs-ok))", COMMUNITY: "rgb(var(--zs-warn))", UNASSIGNED: "rgb(var(--zs-muted))",
 };
 
-function Sources({ c, months: keys }: { c: RevenueCurrencyReport; months: string[] }) {
+function Sources({ c, months: keys, ids, onReorder }: { c: RevenueCurrencyReport; months: string[]; ids: string[]; onReorder: (next: string[]) => void }) {
   const cur = c.currency;
   const orgMax = Math.max(0, ...c.topOrganizations.map((o) => o.paid12m));
   const { peak, total } = sparkSummary(c.monthly);
   const bestAt = c.monthly.indexOf(peak);
   const bestShare = total > 0 ? (peak / total) * 100 : 0;
   return (
-    <Swipe label="Where revenue comes from, swipe sideways">
-      <Slot grow="min-[820px]:flex-[1_1_340px]">
+    <SortSwipe
+      label="Where revenue comes from, swipe sideways"
+      ids={ids}
+      onReorder={onReorder}
+      grow={{ models: "min-[820px]:flex-[1_1_340px]", top: "min-[820px]:flex-[1_1_300px]", best: "min-[820px]:flex-[1_1_260px]" }}
+    >
+      {(id) => id === "models" ? (
         <Card labelledBy="h-rev-models" className="zs-donut-wrap w-full p-4 min-[480px]:p-5">
           <Title id="h-rev-models" right={<Tag>12 months</Tag>}>By plan type</Title>
           {c.byModel.length === 0 ? <div className="mt-4"><EmptyBlock title="Nothing paid yet" /></div> : (
@@ -327,9 +387,7 @@ function Sources({ c, months: keys }: { c: RevenueCurrencyReport; months: string
           )}
           <p className="mt-4 text-xs leading-relaxed text-zs-dim">Plan type is the one on the organization's newest subscription.</p>
         </Card>
-      </Slot>
-
-      <Slot grow="min-[820px]:flex-[1_1_300px]">
+      ) : id === "top" ? (
         <Card labelledBy="h-rev-top" className="w-full p-4 min-[480px]:p-5">
           <Title id="h-rev-top" right={<Tag>12 months</Tag>}>Top organizations</Title>
           {c.topOrganizations.length === 0 ? <div className="mt-4"><EmptyBlock title="Nothing paid yet" /></div> : (
@@ -342,9 +400,7 @@ function Sources({ c, months: keys }: { c: RevenueCurrencyReport; months: string
           )}
           <p className="mt-4 text-xs leading-relaxed text-zs-dim">Each one's share of everything paid in 12 months.</p>
         </Card>
-      </Slot>
-
-      <Slot grow="min-[820px]:flex-[1_1_260px]">
+      ) : (
         <section aria-labelledby="h-insight" className="zs-insight relative flex w-full min-w-0 flex-col rounded-xl p-4 min-[480px]:p-5">
           <h3 id="h-insight" className="inline-flex w-fit items-center rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white">Best month</h3>
           {peak > 0 && bestAt >= 0 ? (
@@ -361,8 +417,8 @@ function Sources({ c, months: keys }: { c: RevenueCurrencyReport; months: string
             </>
           ) : <p className="mt-5 text-lg leading-snug">Nothing was paid in the last 12 months yet.</p>}
         </section>
-      </Slot>
-    </Swipe>
+      )}
+    </SortSwipe>
   );
 }
 
@@ -406,13 +462,13 @@ const monthName = (key: string | undefined): string => {
   return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : (key ?? "—");
 };
 
-function SubscriptionSections({ r }: { r: RevenueReport }) {
+function SubscriptionSections({ r, ids, onReorder }: { r: RevenueReport; ids: string[]; onReorder: (next: string[]) => void }) {
   const s = r.subscriptions;
   const total = s.plans.reduce((n, p) => n + p.active + p.trialing + p.pastDue + p.ended, 0);
   return (
-    <>
-      <div className="flex flex-wrap items-stretch gap-4">
-        <Card labelledBy="h-plans" padded={false} className="flex-[2_1_480px]">
+    <SortGroup ids={ids} onReorder={onReorder} labelOf={labelOf} className="flex flex-wrap items-stretch gap-4" itemClass={{ plans: "flex-[2_1_480px]", coming: "flex-[1_1_300px]" }}>
+      {(id) => id === "plans" ? (
+        <Card labelledBy="h-plans" padded={false}>
           <div className="p-4 pb-4 min-[480px]:p-5 min-[480px]:pb-4"><Title id="h-plans" note={total > 0 ? `${formatCount(total)} organizations, by their newest subscription` : undefined}>Subscriptions by plan</Title></div>
           {s.plans.length === 0 ? <div className="px-5 pb-5"><EmptyBlock title="No subscriptions yet" /></div> : (
             <TableWrap label="Subscriptions by plan" minWidth={560}>
@@ -432,7 +488,8 @@ function SubscriptionSections({ r }: { r: RevenueReport }) {
             </TableWrap>
           )}
         </Card>
-        <Card labelledBy="h-coming" className="flex-[1_1_300px] p-4 min-[480px]:p-5">
+      ) : (
+        <Card labelledBy="h-coming" className="p-4 min-[480px]:p-5">
           <Title id="h-coming" note="Subscriptions, by their period end">Coming up</Title>
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
             <li><Tile bare label="Renewing, 14 days" value={formatCount(s.next14.renewals)} /></li>
@@ -452,7 +509,7 @@ function SubscriptionSections({ r }: { r: RevenueReport }) {
             </ul>
           )}
         </Card>
-      </div>
-    </>
+      )}
+    </SortGroup>
   );
 }

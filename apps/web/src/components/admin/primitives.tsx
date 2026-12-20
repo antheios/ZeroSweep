@@ -92,9 +92,9 @@ export function CardHead({ title, sub, right, id, className, level = 2 }: { titl
  * Names a group of cards on a page ("Business", "Platform"). Small, upper-case and quiet on purpose: it sorts the page
  * into a few parts without competing with the page title above it or the card titles under it.
  */
-export function SectionLabel({ children, id, right }: { children: ReactNode; id?: string; right?: ReactNode }) {
+export function SectionLabel({ children, id, right, drag }: { children: ReactNode; id?: string; right?: ReactNode; drag?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zs-line pb-2">
+    <div data-sort-handle={drag ? "" : undefined} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zs-line pb-2">
       <h2 id={id} tabIndex={id ? -1 : undefined} className="text-xs font-medium uppercase tracking-[0.12em] text-zs-muted">{children}</h2>
       {right ? <div className="flex flex-wrap items-center gap-2">{right}</div> : null}
     </div>
@@ -102,10 +102,10 @@ export function SectionLabel({ children, id, right }: { children: ReactNode; id?
 }
 
 /** A SectionLabel and the cards it names: the unit every screen is built from, so the gap under a label and between groups is the same everywhere. */
-export function Group({ label, id, right, children }: { label: string; id?: string; right?: ReactNode; children: ReactNode }) {
+export function Group({ label, id, right, drag, children }: { label: string; id?: string; right?: ReactNode; drag?: boolean; children: ReactNode }) {
   return (
     <div className="grid gap-3">
-      <SectionLabel id={id} right={right}>{label}</SectionLabel>
+      <SectionLabel id={id} right={right} drag={drag}>{label}</SectionLabel>
       {children}
     </div>
   );
@@ -154,8 +154,10 @@ const KPI_COLS = {
   4: "grid-cols-2 min-[1180px]:grid-cols-4",
   5: "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2 min-[1280px]:grid-cols-5 min-[1280px]:[&>:last-child:nth-child(odd)]:col-span-1 min-[1280px]:[&_.zs-kpi-value]:text-[28px]",
 } as const;
+/** The grid classes of a row of `count` figure cards (a screen that makes the row itself, to let it be rearranged, uses these). */
+export const kpiGridClass = (count: keyof typeof KPI_COLS) => cn("grid gap-3 min-[480px]:gap-4", KPI_COLS[count]);
 export function KpiGrid({ count, children }: { count: keyof typeof KPI_COLS; children: ReactNode }) {
-  return <div className={cn("grid gap-3 min-[480px]:gap-4", KPI_COLS[count])}>{children}</div>;
+  return <div className={kpiGridClass(count)}>{children}</div>;
 }
 
 /** The size class of a figure: it steps down as the text gets longer, so a big count stays inside a narrow card. */

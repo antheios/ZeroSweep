@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState, type ReactNode } from "react";
 import { Delta, DonutCard, OrganizationsCard, UsersCard } from "@/components/admin/business";
 import { AreaChart, sparkSummary } from "@/components/admin/charts";
 import { DateRange, lastPointIsPartial, pointText, presetLabel, presetRange, rangeText, spanText, type PickedRange } from "@/components/admin/date-range";
 import { formatCount, formatDate, formatRelative, formatShare, humanize } from "@/components/admin/format";
+import type { Layout } from "@/components/admin/layout";
 import { BuildingIcon, PulseIcon, ShieldCheckIcon, TriangleIcon, UsersIcon } from "@/components/admin/icons";
-import { Button, Callout, Card, CardHead, Dot, Group, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, type Tone } from "@/components/admin/primitives";
+import { Button, Callout, Card, CardHead, Dot, Group, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, kpiGridClass, type Tone } from "@/components/admin/primitives";
+import { SortGroup, useScreenLayout } from "@/components/admin/sortable";
 import { EmptyBlock, Section, Skeleton } from "@/components/admin/states";
 import { checkKeys, checkName, needsAttention, nodeHealth, overallStatus } from "@/components/admin/status-list";
 import type { DashboardData } from "@/components/admin/types";
@@ -59,6 +62,29 @@ function OverviewSkeleton() {
     </div>
   );
 }
+
+/**
+ * The order the screen starts in, and the places a card can go: the two sections swap places; the count cards, the activity chart
+ * with the system status, and the breakdown cards each reorder inside their own row. The service attention line stays on top. The
+ * customer cards are only there when the API sends them.
+ */
+function overviewSpec(hasBusiness: boolean): Layout {
+  return {
+    sections: ["platform", "breakdown"],
+    lists: {
+      kpis: ["kpi-organizations", "kpi-users", "kpi-scans", "kpi-findings"],
+      activity: ["activity", "status"],
+      breakdown: [...(hasBusiness ? ["orgs", "users"] : []), "scans", "findings", "recent"],
+    },
+  };
+}
+
+const LABELS: Record<string, string> = {
+  platform: "Platform", breakdown: "Breakdown", "kpi-organizations": "Organizations count", "kpi-users": "Users count", "kpi-scans": "Scans count",
+  "kpi-findings": "Findings count", activity: "Platform activity", status: "System status", orgs: "Organizations", users: "Users", scans: "Scans by status",
+  findings: "Findings by severity", recent: "Recent users",
+};
+const labelOf = (id: string) => LABELS[id] ?? id;
 
 export default function AdminOverviewPage() {
   // the span the activity chart and the "new in" figures cover: null is the default (the last 14 days, 7 against 7)
@@ -225,6 +251,10 @@ function SystemStatus({ d, overall }: { d: DashboardData; overall: ReturnType<ty
 
 function Overview({ d, onRefresh, windowName }: { d: DashboardData; onRefresh: () => void; windowName: string | null }) {
   const biz = d.business ?? null;
+  const hasBiz = biz !== null;
+  const spec = useMemo(() => overviewSpec(hasBiz), [hasBiz]);
+  const { layout, change } = useScreenLayout("overview", spec);
+  const setList = (id: string) => (next: string[]) => change({ ...layout, lists: { ...layout.lists, [id]: next } });
   // how long a "new in …" window is called: 7 days by default; a quick choice goes by its own name ("24 hours", though the span runs from
   // the top of the hour), a typed span by its length
   const windowText = windowName ?? spanText(d.range?.windowMs ?? (d.range?.windowDays ?? 7) * 24 * 60 * 60 * 1000);
@@ -289,11 +319,45 @@ function Overview({ d, onRefresh, windowName }: { d: DashboardData; onRefresh: (
       ) : undefined}
     />
   );
-  // one grid for everything below the hero: organizations, users, scans and findings with the customer counts (an API that predates them has scans and findings only), the recent users last.
-  // Phone: one column. From 720 px: two across (two rows of two with the customer counts, one row without), the table the full row below them.
-  const donuts = biz
-    ? [<OrganizationsCard key="orgs" b={biz} total={d.counts.organizations} />, <UsersCard key="users" b={biz} total={d.counts.users} />, scans, findings]
-    : [scans, findings];
+  // Every card is drawn here and placed by the order this device keeps: hold a card and move it (SortGroup).
+  // Phone: one column. From 720 px: two across for the breakdown, a table the full row.
+  const recent = (
+    <Card padded={false} labelledBy="h-users" className="min-w-0">
+      <CardHead level={3} className="p-5 pb-4" id="h-users" title="Recent users" right={<><span className="text-sm text-zs-muted">{formatCount(d.counts.users)} total</span><TextLink href="/admin/users">See all users →</TextLink></>} />
+      {d.recentUsers.length === 0 ? <div className="px-5 pb-5"><EmptyBlock title="No users yet" action={<Button onClick={onRefresh}>Check again</Button>} /></div> : (
+        <TableWrap label="Recent users" minWidth={760} compact>
+          <thead><tr><Th>User</Th><Th>Organization</Th><Th>Role</Th><Th>Status</Th><Th>Joined</Th><Th>Last sign-in</Th></tr></thead>
+          <tbody>
+            {d.recentUsers.map((u) => (
+              <tr key={u.id}>
+                <Td>
+                  <span className="block font-medium text-zs-text"><Link href={`/admin/users?user=${encodeURIComponent(u.id)}`} className="underline-offset-4 hover:underline">{u.name}</Link>{u.isPlatformAdmin ? <Pill tone="accent" className="ml-2">Platform admin</Pill> : null}</span>
+                  <span className="block text-xs text-zs-muted">{u.email}</span>
+                </Td>
+                <Td>{u.organization ?? "—"}</Td>
+                <Td>{u.role ? humanize(u.role) : "—"}</Td>
+                <Td><Pill tone={u.status === "ACTIVE" ? "ok" : "neutral"}>{humanize(u.status)}</Pill></Td>
+                <Td className="whitespace-nowrap">{formatDate(u.createdAt)}</Td>
+                <Td className="whitespace-nowrap">{u.lastLoginAt ? formatRelative(u.lastLoginAt) : "never"}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      )}
+    </Card>
+  );
+  const blocks: Record<string, ReactNode> = {
+    activity: <Activity d={d} />,
+    status: <SystemStatus d={d} overall={overall} />,
+    scans,
+    findings,
+    recent,
+    ...(biz ? { orgs: <OrganizationsCard b={biz} total={d.counts.organizations} />, users: <UsersCard b={biz} total={d.counts.users} /> } : {}),
+  };
+  // the activity chart and the status card share a row: the wide one takes the room, the other a fixed column on its side
+  const upperGrid = layout.lists.activity[0] === "activity"
+    ? "min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1280px]:grid-cols-[minmax(0,1fr)_380px]"
+    : "min-[1100px]:grid-cols-[340px_minmax(0,1fr)] min-[1280px]:grid-cols-[380px_minmax(0,1fr)]";
 
   return (
     <div className="grid gap-8">
@@ -305,47 +369,27 @@ function Overview({ d, onRefresh, windowName }: { d: DashboardData; onRefresh: (
         </Callout>
       ) : null}
 
-      <Group label="Platform">
-        <KpiGrid count={4}>
-          {kpis.map((k) => (
-            <Kpi key={k.label} label={k.label} value={k.value} delta={k.delta} foot={k.foot} icon={k.icon} href={k.href} to={k.to} />
-          ))}
-        </KpiGrid>
-
-        <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1280px]:grid-cols-[minmax(0,1fr)_380px]">
-          <Activity d={d} />
-          <SystemStatus d={d} overall={overall} />
-        </div>
-      </Group>
-
-      <Group label="Breakdown">
-      <div className="grid gap-4 min-[720px]:grid-cols-2">
-        {donuts}
-        <Card padded={false} labelledBy="h-users" className="min-w-0 min-[720px]:col-span-2">
-          <CardHead level={3} className="p-5 pb-4" id="h-users" title="Recent users" right={<><span className="text-sm text-zs-muted">{formatCount(d.counts.users)} total</span><TextLink href="/admin/users">See all users →</TextLink></>} />
-          {d.recentUsers.length === 0 ? <div className="px-5 pb-5"><EmptyBlock title="No users yet" action={<Button onClick={onRefresh}>Check again</Button>} /></div> : (
-            <TableWrap label="Recent users" minWidth={760} compact>
-              <thead><tr><Th>User</Th><Th>Organization</Th><Th>Role</Th><Th>Status</Th><Th>Joined</Th><Th>Last sign-in</Th></tr></thead>
-              <tbody>
-                {d.recentUsers.map((u) => (
-                  <tr key={u.id}>
-                    <Td>
-                      <span className="block font-medium text-zs-text">{u.name}{u.isPlatformAdmin ? <Pill tone="accent" className="ml-2">Platform admin</Pill> : null}</span>
-                      <span className="block text-xs text-zs-muted">{u.email}</span>
-                    </Td>
-                    <Td>{u.organization ?? "—"}</Td>
-                    <Td>{u.role ? humanize(u.role) : "—"}</Td>
-                    <Td><Pill tone={u.status === "ACTIVE" ? "ok" : "neutral"}>{humanize(u.status)}</Pill></Td>
-                    <Td className="whitespace-nowrap">{formatDate(u.createdAt)}</Td>
-                    <Td className="whitespace-nowrap">{u.lastLoginAt ? formatRelative(u.lastLoginAt) : "never"}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableWrap>
-          )}
-        </Card>
-      </div>
-      </Group>
+      <SortGroup ids={layout.sections} onReorder={(next) => change({ ...layout, sections: next })} handle labelOf={labelOf} className="grid gap-8">
+        {(section) => section === "platform" ? (
+          <Group label="Platform" drag>
+            <SortGroup ids={layout.lists.kpis} onReorder={setList("kpis")} labelOf={labelOf} className={kpiGridClass(4)}>
+              {(id) => {
+                const k = kpis.find((x) => `kpi-${x.label.toLowerCase()}` === id);
+                return k ? <Kpi label={k.label} value={k.value} delta={k.delta} foot={k.foot} icon={k.icon} href={k.href} to={k.to} /> : null;
+              }}
+            </SortGroup>
+            <SortGroup ids={layout.lists.activity} onReorder={setList("activity")} labelOf={labelOf} className={cn("grid gap-4", upperGrid)}>
+              {(id) => blocks[id]}
+            </SortGroup>
+          </Group>
+        ) : (
+          <Group label="Breakdown" drag>
+            <SortGroup ids={layout.lists.breakdown} onReorder={setList("breakdown")} labelOf={labelOf} className="grid gap-4 min-[720px]:grid-cols-2" itemClass={{ recent: "min-[720px]:col-span-2" }}>
+              {(id) => blocks[id]}
+            </SortGroup>
+          </Group>
+        )}
+      </SortGroup>
     </div>
   );
 }

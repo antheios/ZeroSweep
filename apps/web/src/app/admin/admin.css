@@ -419,3 +419,19 @@
   .zs-admin .zs-plot-touch { touch-action: pan-x pan-y; }
   .zs-admin .zs-plot-scroll { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
 }
+
+/* Cards and sections that can be rearranged by holding them (SortGroup). The pointer shows a hand over a card (not over what the
+   card holds that does something); a card that is held lifts off the page; while one is held nothing on the page can be selected. */
+@media (hover: hover) and (pointer: fine) {
+  .zs-admin [data-sort-id]:not([data-sort-handle-only]) { cursor: grab; }
+  .zs-admin [data-sort-handle] { cursor: grab; }
+  .zs-admin [data-sort-id] :is(a, button, summary, label, [role="tab"], [role="switch"], [role="slider"]) { cursor: pointer; }
+  .zs-admin [data-sort-id] :is(table, input, textarea, select, .zs-plot-touch, [data-no-drag]) { cursor: auto; }
+}
+.zs-admin [data-sort-id] { -webkit-touch-callout: none; }
+html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
+.zs-admin .zs-lifted { position: relative; z-index: 60; }
+.zs-admin .zs-held { scale: 1.025; }
+.zs-admin .zs-held[data-sort-handle-only] { scale: 1.008; }
+.zs-admin .zs-lifted:not([data-sort-handle-only]) > * { box-shadow: inset 0 1px 0 var(--zs-glass-hi), 0 0 0 1px rgb(var(--zs-ctl-line) / 0.6), 0 26px 48px -18px rgb(0 0 0 / 0.7) !important; }
+.zs-admin .zs-lifted[data-sort-handle-only] { border-radius: 28px; box-shadow: 0 0 0 1px rgb(var(--zs-ctl-line) / 0.6), 0 30px 60px -26px rgb(0 0 0 / 0.7); }
