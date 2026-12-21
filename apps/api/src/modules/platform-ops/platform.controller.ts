@@ -63,6 +63,17 @@ export class PlatformController {
     return this.control.setSignups(user, body ?? { enabled: false });
   }
 
+  @Get("control/rate-limits")
+  async getRateLimits(@CurrentUser() user: RequestUser) {
+    requirePlatformPermission(user, "VIEW_PLATFORM_HEALTH");
+    return { rateLimits: (await this.control.getState()).rateLimits };
+  }
+
+  @Post("control/rate-limits")
+  setRateLimits(@CurrentUser() user: RequestUser, @Body() body: { freeScanPerHour?: number; apiPerMinute?: number; adminPerMinute?: number; confirm?: boolean }) {
+    return this.control.setRateLimits(user, body ?? {});
+  }
+
   @Post("control/kill-switch")
   setKillSwitch(@CurrentUser() user: RequestUser, @Body() body: { switch: string; enabled: boolean; reason?: string; confirm?: boolean }) {
     return this.control.setKillSwitch(user, body ?? { switch: "", enabled: false });

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { rateLimitHit } from "../rate-limit-store";
+import { getRateLimits } from "../rate-limit-config";
 
 export function requestIdMiddleware(req: Request & { requestId?: string }, res: Response, next: NextFunction): void {
   req.requestId = (req.headers["x-request-id"] as string) || randomUUID();
@@ -55,11 +56,28 @@ export function clientIp(req: { headers: Record<string, unknown>; ip?: string; s
  *  configured, so replicas share one budget; the bounded in-process
  *  fallback inside the store keeps single-process deployments and
  *  Redis outages safe. */
-export function rateLimitMiddleware(limit = 300, windowMs = 60_000) {
+/**
+ * Dynamic limits (Admin > Platform Ops): the global API budget and a
+ * stricter admin-plane budget for /api/v1/platform/*, both read from
+ * the live config cache per request so operator changes apply without
+ * a restart. Admin requests count against BOTH buckets (their own
+ * smaller one first). Explicit limit/window args remain for tests and
+ * any fixed-budget caller.
+ */
+export function rateLimitMiddleware(limit?: number, windowMs = 60_000) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const key = clientIp(req);
     void (async () => {
-      const decision = await rateLimitHit(key, limit, windowMs);
+      const limits = getRateLimits();
+      const isAdmin = (req.url ?? "").startsWith("/api/v1/platform/");
+      if (isAdmin) {
+        const admin = await rateLimitHit(`admin|${key}`, limits.adminPerMinute, windowMs);
+        if (!admin.allowed) {
+          res.status(429).json({ statusCode: 429, message: "Too many requests", timestamp: new Date().toISOString() });
+          return;
+        }
+      }
+      const decision = await rateLimitHit(key, limit ?? limits.apiPerMinute, windowMs);
       if (!decision.allowed) {
         res.status(429).json({ statusCode: 429, message: "Too many requests", timestamp: new Date().toISOString() });
         return;

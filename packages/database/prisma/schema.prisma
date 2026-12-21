@@ -1018,6 +1018,7 @@ enum AuditAction {
   PLATFORM_MAINTENANCE_ENABLED
   SIGNUPS_ENABLED
   SIGNUPS_DISABLED
+  RATE_LIMITS_UPDATED
   PLATFORM_MAINTENANCE_DISABLED
   SCAN_KILL_SWITCH_ENABLED
   SCAN_KILL_SWITCH_DISABLED
@@ -10857,6 +10858,8 @@ model PlatformControl {
   maintenanceMessage String?
   // Partial<Record<KillSwitch, {enabled, reason?, setById?, setAt?}>>
   killSwitches       Json     @default("{}")
+  // {freeScanPerHour, apiPerMinute, adminPerMinute} operator rate limits
+  rateLimits         Json     @default("{}")
   updatedById        String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt

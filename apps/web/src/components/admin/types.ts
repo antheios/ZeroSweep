@@ -13,11 +13,13 @@ export const KILL_SWITCHES = ["SCAN_STARTS", "AI_WORKFLOWS", "INTEGRATION_SYNC",
 export type KillSwitchName = (typeof KILL_SWITCHES)[number];
 
 export interface KillSwitchState { enabled: boolean; reason?: string; setById?: string; setAt?: string }
+export interface RateLimits { freeScanPerHour: number; apiPerMinute: number; adminPerMinute: number }
 export interface ControlState {
   maintenanceMode: boolean;
   signupsEnabled: boolean;
   maintenanceMessage?: string;
   killSwitches: Partial<Record<KillSwitchName, KillSwitchState>>;
+  rateLimits?: RateLimits;
 }
 
 // ---- GET /platform/dashboard ----------------------------------------------

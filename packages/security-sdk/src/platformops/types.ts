@@ -61,6 +61,36 @@ export interface PlatformControlState {
   signupsEnabled?: boolean;
   maintenanceMessage?: string;
   killSwitches: Partial<Record<KillSwitch, KillSwitchState>>;
+  rateLimits?: RateLimits;
+}
+
+/** Operator-tunable rate limits (Admin > Platform Ops). Defaults are
+ *  the values that were hard-coded before this control existed:
+ *  Free Scan 10/hr/IP, API 300/min/IP, admin plane 120/min/IP. Bounds
+ *  keep an operator from locking everyone (including themselves) out
+ *  or effectively disabling a limiter. */
+export interface RateLimits {
+  freeScanPerHour: number;
+  apiPerMinute: number;
+  adminPerMinute: number;
+}
+export const RATE_LIMIT_DEFAULTS: RateLimits = { freeScanPerHour: 10, apiPerMinute: 300, adminPerMinute: 120 };
+export const RATE_LIMIT_BOUNDS: Record<keyof RateLimits, { min: number; max: number }> = {
+  freeScanPerHour: { min: 1, max: 100 },
+  apiPerMinute: { min: 60, max: 2000 },
+  adminPerMinute: { min: 30, max: 1000 },
+};
+/** Coerce stored/partial values to a complete, in-bounds RateLimits.
+ *  Anything missing, non-integer or out of bounds falls back to the
+ *  default for that key — a corrupt row can never disable a limiter. */
+export function normalizeRateLimits(input: unknown): RateLimits {
+  const src = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const out = { ...RATE_LIMIT_DEFAULTS };
+  (Object.keys(RATE_LIMIT_BOUNDS) as (keyof RateLimits)[]).forEach((k) => {
+    const v = src[k];
+    if (typeof v === "number" && Number.isInteger(v) && v >= RATE_LIMIT_BOUNDS[k].min && v <= RATE_LIMIT_BOUNDS[k].max) out[k] = v;
+  });
+  return out;
 }
 
 /** Queue classes (§40): work is separated so a flood of cheap jobs can
