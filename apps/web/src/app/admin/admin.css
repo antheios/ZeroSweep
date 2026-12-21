@@ -346,16 +346,17 @@
 .zs-tablewrap[data-stack="compact"] tbody tr:last-child > td { border-bottom: 0; }
 
 /* The rail's icons carry their names as tooltips, which need a pointer or a keyboard. On a touch screen (no hover) the
-   names sit under the icons instead and the rail is a little wider; with a mouse the rail stays icon-only. */
+   names sit under the icons instead and the rail is a little wider; with a mouse the rail stays icon-only. The open rail (data-open) shows
+   every name beside its icon on any screen, so these rules leave it alone. */
 @media (hover: none) and (pointer: coarse) {
-  .zs-admin .zs-rail { width: 92px; padding-inline: 6px; }
-  .zs-admin .zs-rail nav, .zs-admin .zs-rail nav > div, .zs-admin .zs-rail ul, .zs-admin .zs-rail > div, .zs-admin .zs-rail li { width: 100%; }
-  .zs-admin .zs-rail .zs-navlink { width: 100%; height: auto; min-height: 52px; flex-direction: column; gap: 3px; padding: 7px 2px; }
-  .zs-admin .zs-rail .zs-rail-label { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: 11px; font-weight: 500; line-height: 1.2; text-align: center; }
-  .zs-admin .zs-rail .zs-tip { display: none; }
+  .zs-admin .zs-rail:not([data-open]) { width: 92px; padding-inline: 6px; }
+  .zs-admin .zs-rail:not([data-open]) nav, .zs-admin .zs-rail:not([data-open]) nav > div, .zs-admin .zs-rail:not([data-open]) ul, .zs-admin .zs-rail:not([data-open]) > div, .zs-admin .zs-rail:not([data-open]) li { width: 100%; }
+  .zs-admin .zs-rail:not([data-open]) .zs-navlink { width: 100%; height: auto; min-height: 52px; flex-direction: column; gap: 3px; padding: 7px 2px; }
+  .zs-admin .zs-rail:not([data-open]) .zs-rail-label { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: 11px; font-weight: 500; line-height: 1.2; text-align: center; }
+  .zs-admin .zs-rail:not([data-open]) .zs-tip { display: none; }
 }
 
-/* The admin plane follows the phone's theme too: near-black in dark mode
+/* The admin plane follows the phone's theme unless the person picked one with the switch (Dark or Light, kept in this browser): near-black in dark mode
    (the tokens above), this white ramp in light mode (owner-approved
    preview, 2026-11-30). Same roles, a deeper blue as the accent. The page
    is a hair darker than the cards, so a white card still stands out of it.
@@ -363,7 +364,7 @@
    the inset/hover grey (status pills, chips, hovered rows), not the white
    page: dim and warn are the two that need the most care. */
 @media (prefers-color-scheme: light) {
-  .zs-admin {
+  .zs-admin:not(:where([data-theme="dark"])) {
     --zs-deep: 244 244 246;
     --zs-bg: 250 250 251;
     --zs-panel: 255 255 255;
@@ -401,12 +402,59 @@
 
     color-scheme: light;
   }
-  .zs-admin .zs-chip-up { background: rgb(var(--zs-ok) / 0.12); color: rgb(var(--zs-ok)); }
-  .zs-admin .zs-chip-down { background: rgb(var(--zs-err) / 0.14); color: rgb(var(--zs-err-t)); }
-  .zs-admin .zs-tile { box-shadow: none; background: rgb(var(--zs-text) / 0.04); }
-  .zs-admin .zs-seg { box-shadow: none; }
-  .zs-admin .zs-round { box-shadow: none; background: rgb(var(--zs-text) / 0.05); }
+  .zs-admin:not(:where([data-theme="dark"])) .zs-chip-up { background: rgb(var(--zs-ok) / 0.12); color: rgb(var(--zs-ok)); }
+  .zs-admin:not(:where([data-theme="dark"])) .zs-chip-down { background: rgb(var(--zs-err) / 0.14); color: rgb(var(--zs-err-t)); }
+  .zs-admin:not(:where([data-theme="dark"])) .zs-tile { box-shadow: none; background: rgb(var(--zs-text) / 0.04); }
+  .zs-admin:not(:where([data-theme="dark"])) .zs-seg { box-shadow: none; }
+  .zs-admin:not(:where([data-theme="dark"])) .zs-round { box-shadow: none; background: rgb(var(--zs-text) / 0.05); }
 }
+
+/* The same ramp when the person picked Light with the theme switch (data-theme on the plane's root; kept in step with the block above by hand).
+   Dark is the base above, so a picked Dark only has to switch the block above off, which :not() does. :where() keeps the specificity of the plain .zs-admin rules. */
+.zs-admin:where([data-theme="light"]) {
+  --zs-deep: 244 244 246;
+  --zs-bg: 250 250 251;
+  --zs-panel: 255 255 255;
+  --zs-inset: 244 244 246;
+  --zs-hover: 236 236 239;
+  --zs-line: 228 228 232;
+  --zs-line2: 238 238 241;
+  --zs-ctl-line: 138 138 146;
+  --zs-btn-line: 212 212 218;
+  --zs-text: 17 17 19;
+  --zs-muted: 92 92 100;
+  --zs-dim: 102 102 110;
+  --zs-accent: 37 99 235;
+  --zs-accent-t: 29 78 216;
+  --zs-on-accent: 255 255 255;
+  --zs-ok: 26 116 73;
+  --zs-warn: 130 102 24;
+  --zs-err: 196 36 42;
+  --zs-err-t: 196 36 42;
+  --zs-info: 29 78 216;
+  --zs-sev-high: 194 84 30;
+  --zs-violet: 109 74 220;
+  --zs-area: 0.2;
+  --zs-chart-glow: 0.3;
+  --zs-pill-hi: 109 74 220;
+  --zs-chart-line: 109 74 220;
+          /* glass on white: the card is white at 72%, edged in a faint dark line, lit white along the top, with a blue-tinted shadow */
+  --zs-glass: 0.72;
+  --zs-glass-edge: rgb(17 17 19 / 0.08);
+  --zs-glass-hi: rgb(255 255 255 / 0.95);
+  --zs-glass-shadow: inset 1px 0 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(17 17 19 / 0.03), 0 16px 36px -22px rgb(30 50 110 / 0.35);
+  --zs-glow: 1.2;
+  --zs-glow-a: 110 160 255;
+  --zs-glow-b: 175 150 255;
+
+  color-scheme: light;
+}
+.zs-admin:where([data-theme="light"]) .zs-chip-up { background: rgb(var(--zs-ok) / 0.12); color: rgb(var(--zs-ok)); }
+.zs-admin:where([data-theme="light"]) .zs-chip-down { background: rgb(var(--zs-err) / 0.14); color: rgb(var(--zs-err-t)); }
+.zs-admin:where([data-theme="light"]) .zs-tile { box-shadow: none; background: rgb(var(--zs-text) / 0.04); }
+.zs-admin:where([data-theme="light"]) .zs-seg { box-shadow: none; }
+.zs-admin:where([data-theme="light"]) .zs-round { box-shadow: none; background: rgb(var(--zs-text) / 0.05); }
+
 
 /* The plot of a chart on a phone: every entry has its own room to tap, so the plot is wider than its window and slides sideways.
    A finger drags it along (and a tap picks), so the plot lets the browser pan both ways there; from 640px up it fits the width and

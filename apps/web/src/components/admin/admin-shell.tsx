@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type FocusEvent a
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import {
-  ArrowLeftIcon, BuildingIcon, CloseIcon, CoinIcon, DatabaseIcon, GridIcon, LayersIcon, LogoutIcon, MenuIcon, PulseIcon, SearchIcon, ShieldCheckIcon, TicketIcon, UsersIcon,
+  ArrowLeftIcon, BuildingIcon, CloseIcon, CoinIcon, DatabaseIcon, GridIcon, LayersIcon, LogoutIcon, MenuIcon, MoonIcon, PulseIcon, SearchIcon, ShieldCheckIcon, SidebarIcon, SunIcon, TicketIcon, UsersIcon,
   type IconProps,
 } from "./icons";
 import { useAdminData, type LoadState } from "./use-admin-data";
@@ -18,6 +18,10 @@ import { useAdminData, type LoadState } from "./use-admin-data";
  *
  * Nine screens in three groups (Operations, Revenue, Support); Organizations and Plans & licenses sit under Revenue.
  * Queues and Workers share one screen (two tabs); the old /admin/platform/workers URL keeps working and opens on the Workers tab, so it lights the same menu item.
+ *
+ * The rail opens and closes: the button under the logo swaps the icon-only rail for a wider sidebar with every name beside its icon
+ * (the choice is kept in this browser). A switch in the rail, and in the top bar on a phone, picks Dark or Light for the plane; until it
+ * is used the plane follows the device's theme (also kept in this browser).
  *
  * The menu is a plain list of links (a disclosure, not a dialog): it opens under the top bar in place of the page, closes on Escape (focus
  * returns to the button), on choosing a screen and when the window grows past the breakpoint.
@@ -80,23 +84,59 @@ function Tip({ children }: { children: ReactNode }) {
   );
 }
 
-function Rail({ path, onLogout }: { path: string; onLogout: () => void }) {
+/** A row of the open rail: the same 44 px height as a tile, with the name beside the icon. */
+const ROW = "zs-navlink group relative flex h-11 w-full flex-none items-center gap-3 rounded-lg px-3.5 text-sm transition-colors duration-150 ease-out motion-reduce:transition-none";
+
+/** What a rail link or button holds: the icon and its name (beside it in the open rail; a hidden label plus a tooltip in the icon rail). */
+function RailFace({ label, Icon, open }: { label: string; Icon: (props: IconProps) => JSX.Element; open: boolean }) {
+  return open ? (
+    <>
+      <Icon className="size-5 flex-none" />
+      <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left">{label}</span>
+    </>
+  ) : (
+    <>
+      <Icon className="size-5" />
+      <span className="sr-only zs-rail-label">{label}</span>
+      <Tip>{label}</Tip>
+    </>
+  );
+}
+
+function Rail({ path, open, onToggle, light, onTheme, onLogout }: { path: string; open: boolean; onToggle: () => void; light: boolean; onTheme: () => void; onLogout: () => void }) {
+  const face = (on: boolean) => cn(open ? ROW : TILE, on ? TILE_ON : TILE_OFF);
   return (
-    <aside className="zs-card zs-rail relative z-30 flex w-[76px] flex-col items-center rounded-xl border border-zs-line bg-zs-panel py-4">
-      <img src="/zerosweep-logo.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-lg object-cover" />
-      <nav aria-label="Admin sections" className="mt-6 flex flex-col items-center gap-3">
+    <aside
+      data-open={open ? "" : undefined}
+      className={cn(
+        "zs-card zs-rail relative z-30 flex flex-col rounded-xl border border-zs-line bg-zs-panel py-4 transition-[width] duration-200 ease-out motion-reduce:transition-none",
+        open ? "w-[244px] overflow-hidden px-3" : "w-[76px] items-center",
+      )}
+    >
+      <div className={cn("flex", open ? "items-center gap-3 px-1.5" : "flex-col items-center gap-3")}>
+        <img src="/zerosweep-logo.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+        {open ? (
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-sm font-medium text-zs-text">ZeroSweep</span>
+            <span className="block truncate text-xs text-zs-dim">Admin</span>
+          </span>
+        ) : null}
+        <button type="button" onClick={onToggle} aria-label={open ? "Collapse sidebar" : "Expand sidebar"} className={cn(TILE, TILE_OFF, open && "size-10")}>
+          <SidebarIcon className="size-5" />
+          {open ? null : <Tip>Expand sidebar</Tip>}
+        </button>
+      </div>
+      <nav aria-label="Admin sections" className={cn("flex flex-col", open ? "mt-5 gap-4" : "mt-4 items-center gap-3")}>
         {GROUPS.map((group, i) => (
-          <div key={group.label} className="flex flex-col items-center gap-3">
-            {i > 0 ? <span aria-hidden="true" className="h-px w-6 bg-zs-line" /> : null}
+          <div key={group.label} className={cn("flex flex-col", open ? "gap-1" : "items-center gap-3")}>
+            {open ? <p className="px-3.5 text-xs font-medium text-zs-dim">{group.label}</p> : i > 0 ? <span aria-hidden="true" className="h-px w-6 bg-zs-line" /> : null}
             <ul aria-label={group.label} className="grid gap-1.5">
               {group.screens.map((s) => {
-                const Icon = s.icon;
+                const on = s.match(path);
                 return (
                   <li key={s.href}>
-                    <Link href={s.href} aria-current={s.match(path) ? "page" : undefined} className={cn(TILE, s.match(path) ? TILE_ON : TILE_OFF)}>
-                      <Icon className="size-5" />
-                      <span className="sr-only zs-rail-label">{s.label}</span>
-                      <Tip>{s.label}</Tip>
+                    <Link href={s.href} aria-current={on ? "page" : undefined} className={face(on)}>
+                      <RailFace label={s.label} Icon={s.icon} open={open} />
                     </Link>
                   </li>
                 );
@@ -105,17 +145,16 @@ function Rail({ path, onLogout }: { path: string; onLogout: () => void }) {
           </div>
         ))}
       </nav>
-      <span aria-hidden="true" className="mt-3 h-px w-6 bg-zs-line" />
+      <span aria-hidden="true" className={cn("mt-3 h-px bg-zs-line", !open && "w-6 self-center")} />
       <div className="mt-3 grid gap-1.5">
-        <Link href="/" className={cn(TILE, TILE_OFF)}>
-          <ArrowLeftIcon className="size-5" />
-          <span className="sr-only zs-rail-label">Back to console</span>
-          <Tip>Back to console</Tip>
+        <button type="button" onClick={onTheme} className={face(false)}>
+          <RailFace label={light ? "Use dark theme" : "Use light theme"} Icon={light ? MoonIcon : SunIcon} open={open} />
+        </button>
+        <Link href="/" className={face(false)}>
+          <RailFace label="Back to console" Icon={ArrowLeftIcon} open={open} />
         </Link>
-        <button type="button" onClick={onLogout} className={cn(TILE, TILE_OFF)}>
-          <LogoutIcon className="size-5" />
-          <span className="sr-only zs-rail-label">Sign out</span>
-          <Tip>Sign out</Tip>
+        <button type="button" onClick={onLogout} className={face(false)}>
+          <RailFace label="Sign out" Icon={LogoutIcon} open={open} />
         </button>
       </div>
     </aside>
@@ -308,10 +347,14 @@ function AccountPill({ me }: { me: Me }) {
 }
 
 /** In the phone menu: the way back to the console, and the account with its sign-out button. */
-function Account({ me, onLogout }: { me: Me; onLogout: () => void }) {
+function Account({ me, onLogout, light, onTheme }: { me: Me; onLogout: () => void; light: boolean; onTheme: () => void }) {
   const { name, email, initials } = whoIs(me);
   return (
     <div className="grid gap-2 border-t border-zs-line p-3">
+      <button type="button" onClick={onTheme} className={cn(ITEM, ITEM_OFF, "w-full text-left")}>
+        {light ? <MoonIcon className="size-[18px] flex-none text-zs-dim" /> : <SunIcon className="size-[18px] flex-none text-zs-dim" />}
+        {light ? "Use dark theme" : "Use light theme"}
+      </button>
       <Link href="/" className={cn(ITEM, ITEM_OFF)}>
         <ArrowLeftIcon className="size-[18px] flex-none text-zs-dim" />
         Back to console
@@ -336,16 +379,62 @@ function Account({ me, onLogout }: { me: Me; onLogout: () => void }) {
   );
 }
 
+/** What the plane remembers in this browser (each read and write is guarded: storage can be blocked). */
+const RAIL_KEY = "zs-admin-rail:v1";
+const THEME_KEY = "zs-admin-theme:v1";
+
 export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "";
   const { logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
+  // the wide rail (names beside the icons) and a picked theme; both are read after the first render so the server and the browser agree, then kept
+  const [railOpen, setRailOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light" | null>(null);
+  const [deviceLight, setDeviceLight] = useState(false);
   const button = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
   const me = useAdminData<{ name?: string; email?: string }>("/auth/me").state;
   const here = GROUPS.flatMap((g) => g.screens.map((s) => ({ group: g.label, screen: s }))).find((x) => x.screen.match(path));
   const current = here?.screen.label ?? "Admin";
+
+  useEffect(() => {
+    try { if (window.localStorage.getItem(RAIL_KEY) === "open") setRailOpen(true); } catch { /* storage blocked: the rail starts icon-only */ }
+    try {
+      const saved = window.localStorage.getItem(THEME_KEY);
+      if (saved === "dark" || saved === "light") setTheme(saved);
+    } catch { /* storage blocked: the plane follows the device */ }
+  }, []);
+
+  // with no picked theme the plane follows the device, so the switch needs to know which one that is
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: light)");
+    const sync = () => setDeviceLight(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  // a picked theme also sets the page's own scrollbars and form controls
+  useEffect(() => {
+    if (!theme) return;
+    const root = document.documentElement;
+    const before = root.style.colorScheme;
+    root.style.colorScheme = theme;
+    return () => { root.style.colorScheme = before; };
+  }, [theme]);
+
+  const light = theme ? theme === "light" : deviceLight;
+  const switchTheme = () => {
+    const next = light ? "dark" : "light";
+    setTheme(next);
+    try { window.localStorage.setItem(THEME_KEY, next); } catch { /* not kept */ }
+  };
+  const toggleRail = () => {
+    const next = !railOpen;
+    setRailOpen(next);
+    try { window.localStorage.setItem(RAIL_KEY, next ? "open" : "closed"); } catch { /* not kept */ }
+  };
 
   // choosing a screen closes the menu
   useEffect(() => { setOpen(false); }, [path]);
@@ -372,7 +461,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="zs-admin min-h-screen text-pretty lg:flex">
+    <div className="zs-admin min-h-screen text-pretty lg:flex" data-theme={theme ?? undefined}>
       <a
         href="#zs-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-zs-text focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-zs-on-accent"
@@ -381,7 +470,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </a>
 
       <div className="hidden flex-none p-3 pr-0 lg:block">
-        <Rail path={path} onLogout={() => logout()} />
+        <Rail path={path} open={railOpen} onToggle={toggleRail} light={light} onTheme={switchTheme} onLogout={() => logout()} />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -390,6 +479,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <span className="min-w-0 flex-1 truncate text-sm font-medium text-zs-text">
             ZeroSweep <span className="font-normal text-zs-dim">Admin</span>
           </span>
+          <button
+            type="button"
+            aria-label={light ? "Use dark theme" : "Use light theme"}
+            onClick={switchTheme}
+            className="inline-flex size-10 flex-none items-center justify-center rounded-full border border-[rgb(var(--zs-btn-line))] text-zs-text transition-colors duration-150 ease-out hover:bg-zs-hover motion-reduce:transition-none [@media(pointer:coarse)]:size-11"
+          >
+            {light ? <MoonIcon className="size-5" /> : <SunIcon className="size-5" />}
+          </button>
           <button
             ref={button}
             type="button"
@@ -409,7 +506,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <div className="mb-5"><ScreenSearch variant="menu" onOpenChange={setSearching} /></div>
               {searching ? null : <Sections path={path} />}
             </div>
-            <Account me={me} onLogout={() => logout()} />
+            <Account me={me} onLogout={() => logout()} light={light} onTheme={switchTheme} />
           </div>
         ) : null}
 
