@@ -1,8 +1,9 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import {
-  KILL_SWITCHES, evaluateWork,
-  type KillSwitch, type PlatformControlState, type WorkClass, type WorkDecision,
+  KILL_SWITCHES, RATE_LIMIT_BOUNDS, evaluateWork, normalizeRateLimits,
+  type KillSwitch, type PlatformControlState, type RateLimits, type WorkClass, type WorkDecision,
 } from "@zerosweep/security-sdk";
+import { applyRateLimits } from "../../common/rate-limit-config";
 import { PRISMA, type PrismaClientLike } from "../../prisma/prisma.module";
 import type { RequestUser } from "../../common/decorators/auth.decorators";
 import { AuditService } from "../audit/audit.service";
@@ -26,12 +27,13 @@ export class PlatformControlService {
 
   async getState(): Promise<PlatformControlState> {
     const row = await this.prisma.platformControl.findUnique({ where: { key: "platform" } });
-    if (!row) return { maintenanceMode: false, signupsEnabled: false, killSwitches: {} };
+    if (!row) return { maintenanceMode: false, signupsEnabled: false, killSwitches: {}, rateLimits: normalizeRateLimits(null) };
     return {
       maintenanceMode: row.maintenanceMode,
       signupsEnabled: row.signupsEnabled ?? false,
       maintenanceMessage: row.maintenanceMessage ?? undefined,
       killSwitches: (row.killSwitches ?? {}) as PlatformControlState["killSwitches"],
+      rateLimits: normalizeRateLimits(row.rateLimits),
     };
   }
 
@@ -44,6 +46,7 @@ export class PlatformControlService {
         signupsEnabled: state.signupsEnabled,
         maintenanceMessage: state.maintenanceMessage ?? null,
         killSwitches: state.killSwitches as never,
+        rateLimits: normalizeRateLimits(state.rateLimits) as never,
         updatedById: userId,
       },
       update: {
@@ -51,6 +54,7 @@ export class PlatformControlService {
         signupsEnabled: state.signupsEnabled,
         maintenanceMessage: state.maintenanceMessage ?? null,
         killSwitches: state.killSwitches as never,
+        rateLimits: normalizeRateLimits(state.rateLimits) as never,
         updatedById: userId,
       },
     });
@@ -126,6 +130,47 @@ export class PlatformControlService {
       actorId: user.id, organizationId: user.organizationId,
       action, resourceType: "PlatformControl", resourceId: "platform",
       metadata: { switch: name, ...(input.reason ? { reason: input.reason } : {}) },
+    });
+    return state;
+  }
+
+  /** Load persisted rate limits into the live cache + Free Scan
+   *  shared file. Called on boot; setRateLimits refreshes on change. */
+  async syncRateLimits(): Promise<RateLimits> {
+    return applyRateLimits((await this.getState()).rateLimits);
+  }
+
+  /** Operator rate limits (Admin > Platform Ops): validated against
+   *  the shared bounds, persisted, audited, and applied live — the
+   *  middleware cache and the Free Scan file update in the same call,
+   *  no restart. Partial input merges over current values. */
+  async setRateLimits(
+    user: RequestUser,
+    input: Partial<RateLimits> & { confirm?: boolean },
+  ): Promise<PlatformControlState> {
+    requirePlatformPermission(user, "MANAGE_MAINTENANCE");
+    if (input.confirm !== true) {
+      throw new BadRequestException("rate limit changes require explicit confirmation");
+    }
+    const state = await this.getState();
+    const next: RateLimits = { ...normalizeRateLimits(state.rateLimits) };
+    (Object.keys(RATE_LIMIT_BOUNDS) as (keyof RateLimits)[]).forEach((k) => {
+      const v = input[k];
+      if (v === undefined) return;
+      const { min, max } = RATE_LIMIT_BOUNDS[k];
+      if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {
+        throw new BadRequestException(`${k} must be a whole number between ${min} and ${max}`);
+      }
+      next[k] = v;
+    });
+    state.rateLimits = next;
+    await this.upsert(state, user.id);
+    applyRateLimits(next);
+    await this.audit.record({
+      actorId: user.id, organizationId: user.organizationId,
+      action: "RATE_LIMITS_UPDATED",
+      resourceType: "PlatformControl", resourceId: "platform",
+      metadata: { ...next },
     });
     return state;
   }

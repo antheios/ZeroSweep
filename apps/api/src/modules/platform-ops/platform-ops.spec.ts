@@ -1,3 +1,4 @@
+process.env.FREESCAN_RATE_LIMIT_FILE = "/tmp/zerosweep-rate-limits-test.json";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { PlatformControlService } from "./platform-control.service";
 import { PlatformOverviewService } from "./platform-overview.service";
@@ -294,5 +295,26 @@ describe("overview: workers + SLOs (§197–§199, §124–§127)", () => {
     const rec = await svc.recordDeployment(admin, { version: "1.0.0", commit: "1eb3310", environment: "production" });
     expect(rec.status).toBe("COMPLETED");
     expect(db.auditLog.rows.map((r) => r.action)).toContain("PRODUCTION_DEPLOYMENT_COMPLETED");
+  });
+});
+
+describe("operator rate limits (Platform Ops)", () => {
+  it("defaults, permission, confirmation, bounds, persistence and audit", async () => {
+    const db = makeDb();
+    const svc = makeControl(db);
+    expect((await svc.getState()).rateLimits).toEqual({ freeScanPerHour: 10, apiPerMinute: 300, adminPerMinute: 120 });
+    await expect(svc.setRateLimits(viewer, { freeScanPerHour: 20, confirm: true })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.setRateLimits(admin, { freeScanPerHour: 20 })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.setRateLimits(admin, { freeScanPerHour: 0, confirm: true })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.setRateLimits(admin, { freeScanPerHour: 101, confirm: true })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.setRateLimits(admin, { apiPerMinute: 59, confirm: true })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.setRateLimits(admin, { adminPerMinute: 29.5, confirm: true })).rejects.toBeInstanceOf(BadRequestException);
+    const state = await svc.setRateLimits(admin, { freeScanPerHour: 25, adminPerMinute: 60, confirm: true });
+    expect(state.rateLimits).toEqual({ freeScanPerHour: 25, apiPerMinute: 300, adminPerMinute: 60 });
+    expect(db.platformControl.rows[0].rateLimits).toEqual(state.rateLimits);
+    expect(db.auditLog.rows.map((r) => r.action)).toContain("RATE_LIMITS_UPDATED");
+    // Partial update merges over saved values; other controls survive.
+    const again = await svc.setRateLimits(admin, { apiPerMinute: 500, confirm: true });
+    expect(again.rateLimits).toEqual({ freeScanPerHour: 25, apiPerMinute: 500, adminPerMinute: 60 });
   });
 });

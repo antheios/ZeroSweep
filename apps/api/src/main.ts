@@ -10,6 +10,7 @@ import { AppModule } from "./app.module";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 import { MetricsService } from "./health/metrics.service";
 import { rateLimitMiddleware, requestIdMiddleware, setTrustProxyEnabled } from "./common/middleware/request-id.middleware";
+import { PlatformControlService } from "./modules/platform-ops/platform-control.service";
 
 const logger = createLogger("zerosweep-api");
 
@@ -48,7 +49,7 @@ async function bootstrap(): Promise<void> {
   });
   app.enableCors({ origin: env.API_CORS_ORIGIN.split(",").map((s) => s.trim()), credentials: true });
   app.use(requestIdMiddleware);
-  app.use(rateLimitMiddleware(300, 60_000));
+  app.use(rateLimitMiddleware());
   // Prompt 25 §102: Prometheus request counters (bounded labels only).
   app.use(app.get(MetricsService).middleware());
   // Prompt 24 §15/§82: inbound provider webhooks are authenticated by
@@ -82,6 +83,10 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser("urlencoded", { limit: "1mb", extended: true });
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableShutdownHooks();
+  // Operator rate limits: load the persisted values into the live
+  // cache (and the Free Scan shared file) before serving. Failure
+  // keeps the safe defaults rather than blocking boot.
+  try { await app.get(PlatformControlService).syncRateLimits(); } catch { /* defaults stay */ }
   await app.listen(env.API_PORT);
   logger.info("api listening", { port: env.API_PORT, prefix: API_PREFIX });
 }

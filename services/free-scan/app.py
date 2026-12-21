@@ -523,8 +523,26 @@ try:
 except ImportError:  # Windows local mode
     fcntl = None
 
-RATE_LIMIT = 10
+RATE_LIMIT = 10  # default; operator value overrides via shared file
 RATE_WINDOW = 3600
+_RATE_LIMIT_FILE = os.environ.get(
+    "FREESCAN_RATE_LIMIT_FILE",
+    os.path.join(tempfile.gettempdir(), "zerosweep-rate-limits.json"))
+
+
+def _rate_limit():
+    """Current scans/hour/IP. The API (same container) writes the
+    operator's Platform Ops value to the shared JSON file on change
+    and on boot; read per scan so changes apply without a restart.
+    Missing/corrupt/out-of-bounds file keeps the safe default 10."""
+    try:
+        with open(_RATE_LIMIT_FILE, encoding="utf-8") as fh:
+            value = json.load(fh).get("freeScanPerHour")
+    except (OSError, ValueError, AttributeError):
+        return RATE_LIMIT
+    if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 100:
+        return value
+    return RATE_LIMIT
 _RATE_STATE_FILE = os.environ.get(
     "SITEGUARD_RATE_STATE_FILE",
     os.path.join(tempfile.gettempdir(), "siteguard-rate-hits.json"))
@@ -574,7 +592,7 @@ def _allow(state, ip, now):
                 if not ts or now - ts[-1] >= RATE_WINDOW]:
         del state[key]
     recent = [t for t in state.get(ip, []) if now - t < RATE_WINDOW]
-    if len(recent) >= RATE_LIMIT:
+    if len(recent) >= _rate_limit():
         state[ip] = recent
         return False
     recent.append(now)

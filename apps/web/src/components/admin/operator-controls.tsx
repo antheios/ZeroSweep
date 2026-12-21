@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ConfirmPanel } from "./confirm-panel";
 import { CAPABILITY_NOTE, ENFORCEMENT_NOTE, MAINTENANCE_EFFECT, SWITCH_INFO, auditAction } from "./control-info";
 import { formatRelative } from "./format";
-import { Button, Callout, Card, CardHead, Pill, Src, type Tone } from "./primitives";
-import { KILL_SWITCHES, type ControlState, type KillSwitchName } from "./types";
+import { Button, Callout, Card, CardHead, Pill, Src, TextInput, type Tone } from "./primitives";
+import { KILL_SWITCHES, type ControlState, type KillSwitchName, type RateLimits } from "./types";
 import { postJson, useAction } from "./use-admin-data";
 
 /**
@@ -180,6 +180,9 @@ export function OperatorControls({ control, onChanged }: { control: ControlState
           );
         })}
       </ul>
+      <RateLimitsSection control={control} locked={locked} onSave={(key, value) =>
+        apply(`RATE-${key}`, () => postJson("/platform/control/rate-limits", { [key]: value, confirm: true }), "Rate limit saved. It applies right away, no restart.")
+      } busyKey={busyKey} />
       <p className="mt-3 text-xs leading-relaxed text-zs-dim">
         Turning a control on asks you to type its name; turning it off is one click. Both are audited.
       </p>
@@ -225,5 +228,78 @@ function ControlRow({
       </div>
       {children ? <div className="zs-enter mt-3">{children}</div> : null}
     </li>
+  );
+}
+
+const RATE_ROWS: { key: keyof RateLimits; title: string; unit: string; effect: string; min: number; max: number; step: number; fallback: number }[] = [
+  { key: "freeScanPerHour", title: "Free Scan", unit: "scans / hour / IP", effect: "How many free scans one visitor address can run each hour.", min: 1, max: 100, step: 1, fallback: 10 },
+  { key: "apiPerMinute", title: "API", unit: "requests / minute / IP", effect: "Overall API budget for one address. Signed-in app traffic counts here too.", min: 60, max: 2000, step: 10, fallback: 300 },
+  { key: "adminPerMinute", title: "Admin panel", unit: "requests / minute / IP", effect: "Stricter budget for this admin plane only. Keep it comfortably above your own clicking and saving.", min: 30, max: 1000, step: 10, fallback: 120 },
+];
+
+function RateLimitsSection({ control, locked, busyKey, onSave }: {
+  control: ControlState; locked: boolean; busyKey: string | null;
+  onSave: (key: keyof RateLimits, value: number) => void;
+}) {
+  const saved: RateLimits = {
+    freeScanPerHour: control.rateLimits?.freeScanPerHour ?? 10,
+    apiPerMinute: control.rateLimits?.apiPerMinute ?? 300,
+    adminPerMinute: control.rateLimits?.adminPerMinute ?? 120,
+  };
+  const [draft, setDraft] = useState<RateLimits>(saved);
+  const prevSaved = useRef(saved);
+  useEffect(() => {
+    // Adopt a newly saved value only where the draft was not edited,
+    // so saving one row never wipes another row's unsaved change.
+    setDraft((d) => {
+      const next = { ...d };
+      (Object.keys(saved) as (keyof RateLimits)[]).forEach((k) => {
+        if (d[k] === prevSaved.current[k]) next[k] = saved[k];
+      });
+      return next;
+    });
+    prevSaved.current = saved;
+  }, [saved.freeScanPerHour, saved.apiPerMinute, saved.adminPerMinute]);
+  const clamp = (row: (typeof RATE_ROWS)[number], v: number) => Math.min(row.max, Math.max(row.min, v));
+  return (
+    <section aria-labelledby="h-rate-limits" className="mt-2 border-t border-zs-line2 pt-4">
+      <h3 id="h-rate-limits" className="text-sm font-medium text-zs-text">Rate limits</h3>
+      <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zs-dim">
+        Increase or decrease each limit, then Save. Changes apply right away, no restart, and are audited.
+      </p>
+      <ul>
+        {RATE_ROWS.map((row) => {
+          const value = draft[row.key];
+          const dirty = value !== saved[row.key];
+          const busy = busyKey === `RATE-${row.key}`;
+          return (
+            <li key={row.key} className="border-b border-zs-line2 py-4 last:border-b-0 last:pb-0">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                <div className="min-w-0 flex-1 basis-[260px]">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zs-text">
+                    {row.title}<Pill tone="ok">Enforced</Pill>
+                  </p>
+                  <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zs-dim">{row.effect}</p>
+                  <p className="mt-2 text-xs text-zs-muted">Saved: {saved[row.key]} {row.unit} · allowed {row.min}–{row.max}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button aria-label={`Decrease ${row.title} limit`} disabled={locked || value <= row.min}
+                    onClick={() => setDraft((d) => ({ ...d, [row.key]: clamp(row, d[row.key] - row.step) }))}>−</Button>
+                  <TextInput aria-label={`${row.title} limit, ${row.unit}`} inputMode="numeric" autoComplete="off"
+                    className="w-24 text-center font-mono" value={String(value)}
+                    onChange={(e) => { const n = Number(e.target.value.replace(/[^0-9]/g, "")); setDraft((d) => ({ ...d, [row.key]: Number.isNaN(n) ? row.min : n })); }}
+                    onBlur={() => setDraft((d) => ({ ...d, [row.key]: clamp(row, d[row.key]) }))} />
+                  <Button aria-label={`Increase ${row.title} limit`} disabled={locked || value >= row.max}
+                    onClick={() => setDraft((d) => ({ ...d, [row.key]: clamp(row, d[row.key] + row.step) }))}>+</Button>
+                  <Button busy={busy} disabled={locked || !dirty} onClick={() => onSave(row.key, clamp(row, value))}>
+                    Save<span className="sr-only"> {row.title} limit</span>
+                  </Button>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
