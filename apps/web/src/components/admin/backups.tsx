@@ -4,7 +4,8 @@ import { Fragment, useState, type ChangeEvent } from "react";
 import { ConfirmPanel } from "./confirm-panel";
 import { formatBytes, formatDate, formatDuration, formatRelative, humanize, shortId } from "./format";
 import { CheckIcon, ClockIcon, DatabaseIcon } from "./icons";
-import { Button, Callout, Card, CardHead, Field, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TableWrap, Td, TextInput, Th, When } from "./primitives";
+import { Button, Callout, Card, CardHead, Field, Group, Kpi, Mono, PageTitle, Pill, RowBox, TableWrap, Td, TextInput, Th, When, kpiGridClass } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import { runStatusTone } from "./tones";
 import type { BackupRow, RestoreChecks, RestoreRow } from "./types";
@@ -89,15 +90,19 @@ export function BackupsScreen() {
         more="Platform database backups and restore tests. Creating a backup does not prove it works: it is only trusted once a restore test into an isolated recovery database has passed."
         actions={<Button variant="primary" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
       />
-      <div className="grid gap-8">
-        <Group label="Status">
-        <KpiGrid count={3}>
+      <CardList screen="backups-sections" handle className="grid gap-8" items={[
+        { id: "status", label: "Status", node: (
+        <Group label="Status" drag>
+        <CardList screen="backups-kpis" className={kpiGridClass(3)} items={[
+          { id: "latest-backup", label: "Latest backup", node: (
           <Kpi
             icon={ClockIcon}
             label="Latest backup"
             value={items ? (latest ? formatRelative(latest.startedAt) : "None") : "—"}
             foot={latest ? <Pill tone={runStatusTone(latest.status)}>{humanize(latest.status)}</Pill> : items ? <span>No backup has been recorded</span> : null}
           />
+          ) },
+          { id: "latest-completed-backup", label: "Latest completed backup", node: (
           <Kpi
             icon={CheckIcon}
             label="Latest completed backup"
@@ -108,6 +113,8 @@ export function BackupsScreen() {
                 : items ? <span className="font-medium text-zs-warn">Nothing restorable yet</span> : null
             }
           />
+          ) },
+          { id: "backups-on-record", label: "Backups on record", node: (
           <Kpi
             icon={DatabaseIcon}
             href="#backup-history"
@@ -116,10 +123,14 @@ export function BackupsScreen() {
             value={items ? String(items.length) : "—"}
             foot={items && items.length >= 50 ? <span>Showing the 50 most recent</span> : null}
           />
-        </KpiGrid>
+          ) },
+        ]} />
         </Group>
-
-        <Group label="Backups">
+        ) },
+        { id: "backups", label: "Backups", node: (
+        <Group label="Backups" drag>
+        <CardList screen="backups-cards" className="grid gap-3" items={[
+          { id: "start-a-backup", label: "Start a backup", node: (
         <Card labelledBy="h-start">
           <CardHead
             level={3}
@@ -143,7 +154,8 @@ export function BackupsScreen() {
             </Button>
           </div>
         </Card>
-
+          ) },
+          { id: "backup-history", label: "Backup history", node: (
         <Card padded={false} labelledBy="h-backups" id="backup-history" className="scroll-mt-4">
           <CardHead
             level={3}
@@ -190,8 +202,11 @@ export function BackupsScreen() {
             }
           </Section>
         </Card>
+          ) },
+        ]} />
         </Group>
-      </div>
+        ) },
+      ]} />
     </div>
   );
 }

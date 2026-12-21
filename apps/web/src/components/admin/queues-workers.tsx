@@ -6,7 +6,8 @@ import { ConfirmPanel } from "./confirm-panel";
 import { formatAge, formatAgeCoarse, formatCount, humanize } from "./format";
 import { AlertIcon, ClockIcon, LayersIcon, PulseIcon } from "./icons";
 import { TickMeter } from "./charts";
-import { Button, Callout, Card, CardHead, chipClass, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, RowBox, TabLabel, TableWrap, Tabs, Td, Th } from "./primitives";
+import { Button, Callout, Card, CardHead, chipClass, Group, Kpi, Mono, PageTitle, Pill, RowBox, TabLabel, TableWrap, Tabs, Td, Th, kpiGridClass } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, ForbiddenBlock, Section, Skeleton } from "./states";
 import { workerTone } from "./tones";
 import type { FailedJob, QueueRow, WorkerRow } from "./types";
@@ -67,9 +68,11 @@ export function QueuesWorkersScreen({ initialTab }: { initialTab: QueuesWorkersT
       {closed ? (
         <Card><ForbiddenBlock /></Card>
       ) : (
-        <div className="grid gap-8">
-          <Group label="Jobs and workers">
-          <KpiGrid count={4}>
+        <CardList screen="queues-workers-sections" handle className="grid gap-8" items={[
+          { id: "jobs-and-workers", label: "Jobs and workers", node: (
+          <Group label="Jobs and workers" drag>
+          <CardList screen="queues-workers-kpis" className={kpiGridClass(4)} items={[
+            { id: "waiting-jobs", label: "Waiting jobs", node: (
             <Kpi
               icon={LayersIcon}
               href="#queues-card"
@@ -78,12 +81,16 @@ export function QueuesWorkersScreen({ initialTab }: { initialTab: QueuesWorkersT
               value={haveCounts ? formatCount(sum("waiting")) : dash}
               foot={q ? <span>{unreadable > 0 ? `${unreadable} of ${q.length} queues could not be read` : `Across ${q.length} queues`}</span> : <span>Loading…</span>}
             />
+            ) },
+            { id: "active-jobs", label: "Active jobs", node: (
             <Kpi
               icon={PulseIcon}
               label="Active jobs"
               value={haveCounts ? formatCount(sum("active")) : dash}
               foot={haveCounts ? <span>{formatCount(sum("delayed"))} delayed</span> : null}
             />
+            ) },
+            { id: "failed-jobs", label: "Failed jobs", node: (
             <Kpi
               icon={AlertIcon}
               href="#queues-card"
@@ -92,6 +99,8 @@ export function QueuesWorkersScreen({ initialTab }: { initialTab: QueuesWorkersT
               value={haveCounts ? <span className={failedTotal > 0 ? "text-zs-err-t" : undefined}>{formatCount(failedTotal)}</span> : dash}
               foot={haveCounts ? <span>{failedTotal > 0 ? "Open a queue's failed jobs below" : "None retained"}</span> : null}
             />
+            ) },
+            { id: "workers-online", label: "Workers online", node: (
             <Kpi
               icon={ClockIcon}
               href="#queues-card"
@@ -106,10 +115,14 @@ export function QueuesWorkersScreen({ initialTab }: { initialTab: QueuesWorkersT
                   : null
               }
             />
-          </KpiGrid>
+            ) },
+          ]} />
           </Group>
-
-          <Group label="Queues and workers">
+          ) },
+          { id: "queues-and-workers", label: "Queues and workers", node: (
+          <Group label="Queues and workers" drag>
+          <CardList screen="queues-workers-cards" className="grid gap-3" items={[
+            { id: "queues-and-workers-card", label: "Queues and workers", node: (
           <Card padded={false} id="queues-card" className="scroll-mt-4">
             <div className="px-5 pt-1">
               <Tabs
@@ -130,12 +143,14 @@ export function QueuesWorkersScreen({ initialTab }: { initialTab: QueuesWorkersT
               <WorkersPanel state={workers.state} onRetry={workers.reload} />
             </div>
           </Card>
-
-          {selected ? (
-            <FailedJobsCard key={selected} queue={selected} onClose={() => setSelected(null)} onChanged={queues.reload} />
-          ) : null}
+            ) },
+            ...(selected
+              ? [{ id: "failed-jobs-card", label: "Failed jobs", node: <FailedJobsCard key={selected} queue={selected} onClose={() => setSelected(null)} onChanged={queues.reload} /> }]
+              : []),
+          ]} />
           </Group>
-        </div>
+          ) },
+        ]} />
       )}
     </div>
   );

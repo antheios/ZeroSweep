@@ -5,6 +5,7 @@ import { OrgCell } from "./commercial-bits";
 import { effectiveLicense, licenseLabel } from "./commercial-info";
 import { formatDate, formatDateUtc, formatRelative } from "./format";
 import { Button, Callout, Card, CardHead, Mono, Pill, TableWrap, Td, Th } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { LicenseRow } from "./types";
 import { useAdminData } from "./use-admin-data";
@@ -25,14 +26,14 @@ export function LicensesPanel({ data }: { data: CommercialData }) {
   const now = Date.now();
 
   return (
-    <div className="grid gap-4">
-      {licensingEnabled === false ? (
+    <CardList screen="commercial-licenses" className="grid gap-4" items={[
+      ...(licensingEnabled === false ? [{ id: "licensing-off", label: "Licensing is not enabled on this deployment", node: (
         <Callout tone="info" title="Licensing is not enabled on this deployment">
           No license verification public key is configured (PRODUCT_LICENSE_PUBLIC_KEY), so signed licenses are neither accepted nor evaluated.
           Plans and subscriptions are the only source of entitlements here. Anything listed below was stored before the key was removed.
         </Callout>
-      ) : null}
-
+      ) }] : []),
+      { id: "installed-licenses", label: "Installed licenses", node: (
       <Card padded={false} labelledBy="h-licenses">
         <CardHead
           className="p-5 pb-4"
@@ -94,7 +95,8 @@ export function LicensesPanel({ data }: { data: CommercialData }) {
           )}
         </Section>
       </Card>
-
+      ) },
+      { id: "how-licenses-behave", label: "How licenses behave", node: (
       <Card labelledBy="h-lic-how">
         <CardHead title="How licenses behave" id="h-lic-how" />
         <ul className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
@@ -116,6 +118,7 @@ export function LicensesPanel({ data }: { data: CommercialData }) {
           </li>
         </ul>
       </Card>
-    </div>
+      ) },
+    ]} />
   );
 }

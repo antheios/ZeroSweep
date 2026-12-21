@@ -115,25 +115,22 @@ function InvoiceTable({ label, lines, currency, paid }: { label: string; lines: 
 
 /**
  * The order the screen starts in: the four sections, and the cards of each row. Hold a card (or a section's label) and move it to
- * put it elsewhere in its own row; the order is kept on this device (SortGroup). The attention line and the note at the foot stay put.
+ * put it elsewhere in its own row; the order is kept on this device (SortGroup). The attention line and the note at the foot are sections too, so they move as well.
  */
-function revenueSpec(hasCurrency: boolean): Layout {
+function revenueSpec(hasCurrency: boolean, hasAttention: boolean, hasFoot: boolean): Layout {
   return {
-    sections: ["revenue", ...(hasCurrency ? ["sources", "collections"] : []), "subscriptions"],
-    lists: { figures: ["paid", "outstanding", "average"], headline: ["trend", "side"], sources: ["models", "top", "best"], subs: ["plans", "coming"] },
+    sections: [...(hasAttention ? ["attention"] : []), "revenue", ...(hasCurrency ? ["sources", "collections"] : []), "subscriptions", ...(hasFoot ? ["foot"] : [])],
+    lists: { figures: ["paid", "outstanding", "average"], headline: ["trend", "side"], side: ["collected", "invoicestatus"], sources: ["models", "top", "best"], subs: ["plans", "coming"] },
   };
 }
 const LABELS: Record<string, string> = {
-  revenue: "Revenue", sources: "Where it comes from", collections: "Collections", subscriptions: "Subscriptions", paid: "Paid, 12 months", outstanding: "Outstanding",
+  attention: "Needs attention", foot: "Unpriced invoices note", collected: "Collection", invoicestatus: "Invoice status", revenue: "Revenue", sources: "Where it comes from", collections: "Collections", subscriptions: "Subscriptions", paid: "Paid, 12 months", outstanding: "Outstanding",
   average: "Average invoice", trend: "Paid, last 30 days", side: "Collection", models: "By plan type", top: "Top organizations", best: "Best month", plans: "Subscriptions by plan", coming: "Coming up",
 };
 const labelOf = (id: string) => LABELS[id] ?? id;
 
 function RevenueBody({ r, onRefresh }: { r: RevenueReport; onRefresh: () => void }) {
   const hasCurrency = r.currencies.length > 0;
-  const spec = useMemo(() => revenueSpec(hasCurrency), [hasCurrency]);
-  const { layout, change } = useScreenLayout("revenue", spec);
-  const setList = (id: string) => (next: string[]) => change({ ...layout, lists: { ...layout.lists, [id]: next } });
   const [code, setCode] = useState(r.currencies[0]?.currency ?? "");
   const c: RevenueCurrencyReport | null = r.currencies.find((x) => x.currency === code) ?? r.currencies[0] ?? null;
   const s = r.subscriptions;
@@ -141,17 +138,24 @@ function RevenueBody({ r, onRefresh }: { r: RevenueReport; onRefresh: () => void
   const attention: string[] = [];
   if (overdue.length > 0 && c) attention.push(`${formatCount(overdue.length)} ${overdue.length === 1 ? "invoice" : "invoices"} open over 30 days (${formatMoney(overdue.reduce((n, l) => n + l.amountCents, 0), c.currency)})`);
   if (s.pastDue.length > 0) attention.push(`${formatCount(s.pastDue.length)} ${s.pastDue.length === 1 ? "subscription" : "subscriptions"} past due`);
+  const spec = useMemo(() => revenueSpec(hasCurrency, attention.length > 0, r.invoices.unpriced > 0), [hasCurrency, attention.length, r.invoices.unpriced]);
+  const { layout, change } = useScreenLayout("revenue", spec);
+  const setList = (id: string) => (next: string[]) => change({ ...layout, lists: { ...layout.lists, [id]: next } });
 
   return (
     <div className="grid gap-8">
-      {attention.length > 0 ? (
-        <Callout tone="warn" title="Needs attention" action={<TextLink href={overdue.length > 0 ? "#collections" : "#subscriptions"}>{overdue.length > 0 ? "See invoices →" : "See subscriptions →"}</TextLink>}>
-          {attention.join(" · ")}
-        </Callout>
-      ) : null}
-
       <SortGroup ids={layout.sections} onReorder={(next) => change({ ...layout, sections: next })} handle labelOf={labelOf} className="grid gap-8">
-        {(section) => section === "revenue" ? (
+        {(section) => section === "attention" ? (
+          <div data-sort-handle="">
+            <Callout tone="warn" title="Needs attention" action={<TextLink href={overdue.length > 0 ? "#collections" : "#subscriptions"}>{overdue.length > 0 ? "See invoices →" : "See subscriptions →"}</TextLink>}>
+              {attention.join(" · ")}
+            </Callout>
+          </div>
+        ) : section === "foot" ? (
+          <p data-sort-handle="" className="text-xs leading-relaxed text-zs-muted">
+            {formatCount(r.invoices.unpriced)} {r.invoices.unpriced === 1 ? "invoice has" : "invoices have"} no amount or currency and is not counted anywhere on this screen. Voided invoices are left out.
+          </p>
+        ) : section === "revenue" ? (
           <div className="grid gap-3">
             <SectionLabel drag id="sec-revenue" right={r.currencies.length > 1 ? <Segmented scroll label="Currency shown" value={c?.currency ?? ""} onChange={setCode} options={r.currencies.map((x) => ({ id: x.currency, label: x.currency }))} /> : undefined}>Revenue</SectionLabel>
             {c === null ? (
@@ -178,30 +182,6 @@ function RevenueBody({ r, onRefresh }: { r: RevenueReport; onRefresh: () => void
           </div>
         )}
       </SortGroup>
-
-      {r.invoices.unpriced > 0 ? (
-        <p className="text-xs leading-relaxed text-zs-muted">
-          {formatCount(r.invoices.unpriced)} {r.invoices.unpriced === 1 ? "invoice has" : "invoices have"} no amount or currency and is not counted anywhere on this screen. Voided invoices are left out.
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-/**
- * A row of cards that sits as a wrapping row from 820 px and, below that, swipes sideways with each card snapping to the
- * left edge and the next one peeking in, so a phone shows one card at a time without a long column of them. The row
- * reaches the page's edges (the negative margin undoes the page's padding) and is a labelled region a keyboard can scroll.
- */
-function Swipe({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-      className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:-mx-8 md:scroll-px-8 md:px-8 min-[820px]:mx-0 min-[820px]:flex-wrap min-[820px]:snap-none min-[820px]:gap-4 min-[820px]:overflow-visible min-[820px]:px-0 min-[820px]:pb-0 [&::-webkit-scrollbar]:hidden"
-    >
-      {children}
     </div>
   );
 }
@@ -222,10 +202,6 @@ function SortSwipe({ label, ids, onReorder, grow, children }: { label: string; i
   );
 }
 
-/** One card of a Swipe row: about four fifths of the row on a phone, its own share of the row from 820 px (`grow` gives that share, as a flex value). */
-function Slot({ grow, children }: { grow: string; children: ReactNode }) {
-  return <div className={cn("flex w-[78%] max-w-[340px] min-w-0 flex-none snap-start min-[820px]:w-auto min-[820px]:max-w-none", grow)}>{children}</div>;
-}
 
 /** One of the three figures under the chart: a small label, then the figure large, then what it is made of. The arrow jumps to the part of the page it comes from. */
 function Stat({ label, value, exact, note, href, to, icon: Icon }: {
@@ -338,18 +314,20 @@ function Headline({ c, months: keys, truncated, counts, layout, setList }: { c: 
             </ul>
           </Card>
         ) : (
-          <div className="flex flex-col gap-4">
-            <Collected id="h-collected" c={c} collected={collected} />
-            <InvoiceStatus id="h-invoice-status" counts={counts} />
-          </div>
+          <SortGroup ids={layout.lists.side} onReorder={setList("side")} labelOf={labelOf} className="flex flex-col gap-4">
+            {(sideId) => sideId === "collected"
+              ? <Collected id="h-collected" c={c} collected={collected} />
+              : <InvoiceStatus id="h-invoice-status" counts={counts} />}
+          </SortGroup>
         )}
       </SortGroup>
 
       <div className="min-[820px]:hidden">
-        <Swipe label="Collection, swipe sideways">
-          <Slot grow=""><Collected id="h-collected-small" c={c} collected={collected} /></Slot>
-          <Slot grow=""><InvoiceStatus id="h-invoice-status-small" counts={counts} /></Slot>
-        </Swipe>
+        <SortSwipe label="Collection, swipe sideways" ids={layout.lists.side} onReorder={setList("side")} grow={{ collected: "", invoicestatus: "" }}>
+          {(sideId) => sideId === "collected"
+            ? <Collected id="h-collected-small" c={c} collected={collected} />
+            : <InvoiceStatus id="h-invoice-status-small" counts={counts} />}
+        </SortSwipe>
       </div>
     </>
   );

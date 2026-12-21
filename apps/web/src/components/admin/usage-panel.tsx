@@ -6,6 +6,7 @@ import { LIST_CAP, orgLabel, type CommercialData } from "./commercial-data";
 import { ENFORCED_QUOTAS, QUOTA_DIMENSIONS } from "./commercial-info";
 import { formatBytes, formatCount, formatDateUtc } from "./format";
 import { Button, Callout, Card, CardHead, Field, Mono, Select, TableWrap, Td, TextArea, TextInput, Th } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { UsageRow } from "./types";
 import { postJson, useAction, useAdminData } from "./use-admin-data";
@@ -16,13 +17,15 @@ const PAGE = 100;
 
 export function UsagePanel({ data }: { data: CommercialData }) {
   return (
-    <div className="grid gap-4">
-      <UsageCard data={data} />
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-[3_1_460px] max-w-full"><QuotaOverrideCard data={data} /></div>
-        <div className="min-w-0 flex-[2_1_320px] max-w-full"><ResolutionCard /></div>
-      </div>
-    </div>
+    <CardList screen="commercial-usage" className="grid gap-4" items={[
+      { id: "usage-by-period", label: "Usage by billing period", node: <UsageCard data={data} /> },
+      { id: "usage-row", label: "Quota override and how a limit resolves", node: (
+      <CardList screen="commercial-usage-row" className="flex flex-wrap items-start gap-4" items={[
+        { id: "quota-override", label: "Quota override", itemClass: "flex-[3_1_460px] max-w-full", node: <QuotaOverrideCard data={data} /> },
+        { id: "how-a-limit-resolves", label: "How a limit resolves", itemClass: "flex-[2_1_320px] max-w-full", node: <ResolutionCard /> },
+      ]} />
+      ) },
+    ]} />
   );
 }
 

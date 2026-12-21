@@ -274,3 +274,38 @@ export function SortGroup({ ids, onReorder, children, className, itemClass, hand
     </div>
   );
 }
+
+/** One moveable card (or section) for CardList: a stable id, its spoken name, and what to draw. */
+export interface CardItem { id: string; label: string; node: ReactNode; itemClass?: string }
+
+/**
+ * A list of cards (or, with `handle`, whole sections moved by their label) that can be rearranged by holding one,
+ * with the order kept on this device under `screen`. This is the one-line way every admin screen gets the same
+ * hold-to-drag behaviour Overview and Revenue already had. The saved order is applied after mount, so the server
+ * pass and the first client pass always agree.
+ */
+export function CardList({ screen, items, className, handle = false }: {
+  screen: string;
+  items: CardItem[];
+  className?: string;
+  handle?: boolean;
+}) {
+  const ids = items.map((i) => i.id);
+  const spec = useMemo<Layout>(() => ({ sections: [], lists: { cards: ids } }), [ids.join("|")]);
+  const { layout, change } = useScreenLayout(screen, spec);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  const byId = new Map(items.map((i) => [i.id, i]));
+  return (
+    <SortGroup
+      ids={mounted ? layout.lists.cards : ids}
+      onReorder={(next) => change({ sections: [], lists: { cards: next } })}
+      handle={handle}
+      labelOf={(id) => byId.get(id)?.label ?? id}
+      className={className}
+      itemClass={Object.fromEntries(items.filter((i) => i.itemClass).map((i) => [i.id, i.itemClass as string]))}
+    >
+      {(id) => byId.get(id)?.node ?? null}
+    </SortGroup>
+  );
+}

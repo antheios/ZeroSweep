@@ -5,9 +5,10 @@ import { ConfirmPanel } from "./confirm-panel";
 import { formatCount, formatDate, formatRelative, humanize, shortId } from "./format";
 import { AlertIcon, CheckIcon, ShieldCheckIcon, UsersIcon } from "./icons";
 import {
-  Button, Callout, Card, CardHead, chipClass, Field, Group, Kpi, KpiGrid, Mono, PageTitle, Pill,
+  Button, Callout, Card, CardHead, chipClass, Field, Group, Kpi, kpiGridClass, Mono, PageTitle, Pill,
   Src, TableWrap, Td, TextInput, Th, type Tone,
 } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { UserDetail, UserRow } from "./types";
 import { postJson, useAction, useAdminData } from "./use-admin-data";
@@ -89,22 +90,26 @@ export function UsersScreen() {
         more="Every account on this deployment. Select a user to see their details and to suspend, block, reactivate, edit or delete the account. Every action is audited."
         actions={<Button variant="primary" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
       />
-      <div className="grid gap-8">
-        <Group label="At a glance">
-        <KpiGrid count={4}>
-          <Kpi icon={UsersIcon} href="#user-directory" to="the user list" label="Users" value={items ? formatCount(stats.total) : dash}
-            foot={items && items.length >= LIST_CAP ? <span>The {LIST_CAP} most recent</span> : null} />
-          <Kpi icon={CheckIcon} label="Active" value={items ? formatCount(stats.active) : dash} />
-          <Kpi icon={AlertIcon} label="Suspended or blocked" value={items ? formatCount(stats.suspended + stats.blocked) : dash}
-            foot={items ? <span>{stats.suspended} suspended · {stats.blocked} blocked</span> : null} />
-          <Kpi icon={ShieldCheckIcon} label="Platform admins" value={items ? formatCount(stats.admins) : dash}
-            foot={items ? <span>Full control of this admin plane</span> : null} />
-        </KpiGrid>
+      <CardList handle screen="users-sections" className="grid gap-8" items={[
+        { id: "at-a-glance", label: "At a glance", node: (
+        <Group label="At a glance" drag>
+        <CardList screen="users-kpis" className={kpiGridClass(4)} items={[
+          { id: "users", label: "Users", node: <Kpi icon={UsersIcon} href="#user-directory" to="the user list" label="Users" value={items ? formatCount(stats.total) : dash}
+            foot={items && items.length >= LIST_CAP ? <span>The {LIST_CAP} most recent</span> : null} /> },
+          { id: "active", label: "Active", node: <Kpi icon={CheckIcon} label="Active" value={items ? formatCount(stats.active) : dash} /> },
+          { id: "suspended-or-blocked", label: "Suspended or blocked", node: <Kpi icon={AlertIcon} label="Suspended or blocked" value={items ? formatCount(stats.suspended + stats.blocked) : dash}
+            foot={items ? <span>{stats.suspended} suspended · {stats.blocked} blocked</span> : null} /> },
+          { id: "platform-admins", label: "Platform admins", node: <Kpi icon={ShieldCheckIcon} label="Platform admins" value={items ? formatCount(stats.admins) : dash}
+            foot={items ? <span>Full control of this admin plane</span> : null} /> },
+        ]} />
         </Group>
-
-        <Group label="Directory">
-        <div id="user-directory" className="flex scroll-mt-4 flex-wrap items-start gap-4">
-          <Card padded={false} labelledBy="h-users" className="flex-[3_1_560px] max-w-full">
+        ) },
+        { id: "directory", label: "Directory", node: (
+        <Group label="Directory" drag>
+        <div id="user-directory" className="scroll-mt-4">
+        <CardList screen="users-directory" className="flex flex-wrap items-start gap-4" items={[
+          { id: "user-list", label: "Users", itemClass: "flex-[3_1_560px] max-w-full", node: (
+          <Card padded={false} labelledBy="h-users" className="max-w-full">
             <CardHead
               level={3}
               className="p-5 pb-4"
@@ -200,9 +205,9 @@ export function UsersScreen() {
               }}
             </Section>
           </Card>
-
-          {selected ? (
-            <div ref={detailRef} className="flex-[2_1_360px] scroll-mt-4 max-w-full">
+          ) },
+          ...(selected ? [{ id: "user-detail", label: "User details", itemClass: "flex-[2_1_360px] max-w-full", node: (
+            <div ref={detailRef} className="scroll-mt-4 max-w-full">
             <UserDetailCard
               key={selected}
               id={selected}
@@ -212,10 +217,12 @@ export function UsersScreen() {
               onDeleted={() => { setSelected(null); list.reload(); }}
             />
             </div>
-          ) : null}
+          ) }] : []),
+        ]} />
         </div>
         </Group>
-      </div>
+        ) },
+      ]} />
     </div>
   );
 }

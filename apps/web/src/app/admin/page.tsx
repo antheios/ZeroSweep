@@ -8,7 +8,7 @@ import { DateRange, lastPointIsPartial, pointText, presetLabel, presetRange, ran
 import { formatCount, formatDate, formatRelative, formatShare, humanize } from "@/components/admin/format";
 import type { Layout } from "@/components/admin/layout";
 import { BuildingIcon, PulseIcon, ShieldCheckIcon, TriangleIcon, UsersIcon } from "@/components/admin/icons";
-import { Button, Callout, Card, CardHead, Dot, Group, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, kpiGridClass, type Tone } from "@/components/admin/primitives";
+import { Button, Callout, Card, CardHead, Dot, Group, Kpi, KpiGrid, PageTitle, Pill, Segmented, StatTile, StatTiles, TableWrap, Td, TextLink, Th, toneText, type Tone } from "@/components/admin/primitives";
 import { SortGroup, useScreenLayout } from "@/components/admin/sortable";
 import { EmptyBlock, Section, Skeleton } from "@/components/admin/states";
 import { checkKeys, checkName, needsAttention, nodeHealth, overallStatus } from "@/components/admin/status-list";
@@ -65,22 +65,22 @@ function OverviewSkeleton() {
 
 /**
  * The order the screen starts in, and the places a card can go: the two sections swap places; the count cards, the activity chart
- * with the system status, and the breakdown cards each reorder inside their own row. The service attention line stays on top. The
+ * with the system status reorder together in one grid, and the breakdown cards reorder inside their section. The service
+ * attention line is a section too, so it can be moved down. The
  * customer cards are only there when the API sends them.
  */
-function overviewSpec(hasBusiness: boolean): Layout {
+function overviewSpec(hasBusiness: boolean, hasAttention: boolean): Layout {
   return {
-    sections: ["platform", "breakdown"],
+    sections: [...(hasAttention ? ["attention"] : []), "platform", "breakdown"],
     lists: {
-      kpis: ["kpi-organizations", "kpi-users", "kpi-scans", "kpi-findings"],
-      activity: ["activity", "status"],
+      platform: ["kpi-organizations", "kpi-users", "kpi-scans", "kpi-findings", "activity", "status"],
       breakdown: [...(hasBusiness ? ["orgs", "users"] : []), "scans", "findings", "recent"],
     },
   };
 }
 
 const LABELS: Record<string, string> = {
-  platform: "Platform", breakdown: "Breakdown", "kpi-organizations": "Organizations count", "kpi-users": "Users count", "kpi-scans": "Scans count",
+  attention: "Services needing attention", platform: "Platform", breakdown: "Breakdown", "kpi-organizations": "Organizations count", "kpi-users": "Users count", "kpi-scans": "Scans count",
   "kpi-findings": "Findings count", activity: "Platform activity", status: "System status", orgs: "Organizations", users: "Users", scans: "Scans by status",
   findings: "Findings by severity", recent: "Recent users",
 };
@@ -252,7 +252,8 @@ function SystemStatus({ d, overall }: { d: DashboardData; overall: ReturnType<ty
 function Overview({ d, onRefresh, windowName }: { d: DashboardData; onRefresh: () => void; windowName: string | null }) {
   const biz = d.business ?? null;
   const hasBiz = biz !== null;
-  const spec = useMemo(() => overviewSpec(hasBiz), [hasBiz]);
+  const hasAttention = needsAttention(d.health.checks).length > 0;
+  const spec = useMemo(() => overviewSpec(hasBiz, hasAttention), [hasBiz, hasAttention]);
   const { layout, change } = useScreenLayout("overview", spec);
   const setList = (id: string) => (next: string[]) => change({ ...layout, lists: { ...layout.lists, [id]: next } });
   // how long a "new in …" window is called: 7 days by default; a quick choice goes by its own name ("24 hours", though the span runs from
@@ -354,32 +355,32 @@ function Overview({ d, onRefresh, windowName }: { d: DashboardData; onRefresh: (
     recent,
     ...(biz ? { orgs: <OrganizationsCard b={biz} total={d.counts.organizations} />, users: <UsersCard b={biz} total={d.counts.users} /> } : {}),
   };
-  // the activity chart and the status card share a row: the wide one takes the room, the other a fixed column on its side
-  const upperGrid = layout.lists.activity[0] === "activity"
-    ? "min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1280px]:grid-cols-[minmax(0,1fr)_380px]"
-    : "min-[1100px]:grid-cols-[340px_minmax(0,1fr)] min-[1280px]:grid-cols-[380px_minmax(0,1fr)]";
 
+  const attentionBar = attention.length > 0 ? (
+    <div data-sort-handle="">
+      <Callout tone={attention[0].tone} title={`${attention.length} ${attention.length === 1 ? "service needs" : "services need"} attention`} action={<TextLink href="/admin/platform">Open Platform ops →</TextLink>}>
+        {faults.map((g, i) => (
+          <span key={g.status}>{i > 0 ? " · " : ""}<span className={cn("font-medium", toneText(g.tone))}>{g.names.length}</span> {g.status}</span>
+        ))}
+      </Callout>
+    </div>
+  ) : null;
   return (
     <div className="grid gap-8">
-      {attention.length > 0 ? (
-        <Callout tone={attention[0].tone} title={`${attention.length} ${attention.length === 1 ? "service needs" : "services need"} attention`} action={<TextLink href="/admin/platform">Open Platform ops →</TextLink>}>
-          {faults.map((g, i) => (
-            <span key={g.status}>{i > 0 ? " · " : ""}<span className={cn("font-medium", toneText(g.tone))}>{g.names.length}</span> {g.status}</span>
-          ))}
-        </Callout>
-      ) : null}
-
       <SortGroup ids={layout.sections} onReorder={(next) => change({ ...layout, sections: next })} handle labelOf={labelOf} className="grid gap-8">
-        {(section) => section === "platform" ? (
+        {(section) => section === "attention" ? attentionBar : section === "platform" ? (
           <Group label="Platform" drag>
-            <SortGroup ids={layout.lists.kpis} onReorder={setList("kpis")} labelOf={labelOf} className={kpiGridClass(4)}>
+            <SortGroup
+              ids={layout.lists.platform}
+              onReorder={setList("platform")}
+              labelOf={labelOf}
+              className="grid grid-cols-2 gap-3 min-[480px]:gap-4 min-[1180px]:grid-cols-4"
+              itemClass={{ activity: "col-span-2 min-[1180px]:col-span-3", status: "col-span-2 min-[1180px]:col-span-1" }}
+            >
               {(id) => {
                 const k = kpis.find((x) => `kpi-${x.label.toLowerCase()}` === id);
-                return k ? <Kpi label={k.label} value={k.value} delta={k.delta} foot={k.foot} icon={k.icon} href={k.href} to={k.to} /> : null;
+                return k ? <Kpi label={k.label} value={k.value} delta={k.delta} foot={k.foot} icon={k.icon} href={k.href} to={k.to} /> : blocks[id];
               }}
-            </SortGroup>
-            <SortGroup ids={layout.lists.activity} onReorder={setList("activity")} labelOf={labelOf} className={cn("grid gap-4", upperGrid)}>
-              {(id) => blocks[id]}
             </SortGroup>
           </Group>
         ) : (

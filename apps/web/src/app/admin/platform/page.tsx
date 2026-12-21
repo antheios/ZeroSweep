@@ -4,8 +4,9 @@ import { DeploymentsCard } from "@/components/admin/deployments";
 import { formatAge, formatCount, formatRelative, humanize, shortCommit } from "@/components/admin/format";
 import { OperatorControls } from "@/components/admin/operator-controls";
 import { DatabaseIcon, LayersIcon, PulseIcon } from "@/components/admin/icons";
-import { Button, Callout, Card, CardHead, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, TextLink, When } from "@/components/admin/primitives";
+import { Button, Callout, Card, CardHead, Group, Kpi, Mono, PageTitle, Pill, TextLink, When, kpiGridClass } from "@/components/admin/primitives";
 import { SloSection } from "@/components/admin/slo-section";
+import { CardList, type CardItem } from "@/components/admin/sortable";
 import { EmptyBlock, Section, Skeleton } from "@/components/admin/states";
 import { StatusList, needsAttention, overallStatus } from "@/components/admin/status-list";
 import { runStatusTone, storageTone } from "@/components/admin/tones";
@@ -39,6 +40,40 @@ export default function PlatformOpsPage() {
   // the other two endpoints would answer the same, so say it once.
   const closed = overview.state.status === "forbidden";
 
+  // Every section on the screen in one list, so any of them can be moved past any other. While the overview
+  // has not loaded (or failed), its place is held by the loading/error card Section renders; that card has
+  // no label to pick it up by, but the sections after it can still be moved around it.
+  const sectionItems: CardItem[] = [
+    ...(overview.state.status === "ready"
+      ? overviewItems(overview.state.data, overview.reload)
+      : [{
+          id: "overview-state",
+          label: "Platform overview",
+          node: (
+            <Section state={overview.state} onRetry={overview.reload} loading={<OverviewSkeleton />}>
+              {() => null}
+            </Section>
+          ),
+        }]),
+    ...(closed ? [] : [
+      { id: "slo", label: "Service level objectives", node: <SloSection drag state={slos.state} onRetry={slos.reload} /> },
+      {
+        id: "release-record",
+        label: "Release record",
+        node: (
+          <Group label="Release record" drag>
+            <DeploymentsCard
+              state={deployments.state}
+              onRetry={deployments.reload}
+              environment={environment}
+              onRecorded={() => { deployments.reload(); overview.reload(); }}
+            />
+          </Group>
+        ),
+      },
+    ]),
+  ];
+
   return (
     <div>
       <PageTitle
@@ -52,24 +87,7 @@ export default function PlatformOpsPage() {
           </>
         }
       />
-      <div className="grid gap-8">
-        <Section state={overview.state} onRetry={overview.reload} loading={<OverviewSkeleton />}>
-          {(o) => <OverviewRows o={o} onChanged={overview.reload} />}
-        </Section>
-        {closed ? null : (
-          <>
-            <SloSection state={slos.state} onRetry={slos.reload} />
-            <Group label="Release record">
-              <DeploymentsCard
-                state={deployments.state}
-                onRetry={deployments.reload}
-                environment={environment}
-                onRecorded={() => { deployments.reload(); overview.reload(); }}
-              />
-            </Group>
-          </>
-        )}
-      </div>
+      <CardList screen="platform-sections" handle className="grid gap-8" items={sectionItems} />
     </div>
   );
 }
@@ -90,14 +108,18 @@ function OverviewSkeleton() {
 // Everything that comes from GET /platform/overview
 // ---------------------------------------------------------------------------
 
-function OverviewRows({ o, onChanged }: { o: PlatformOverview; onChanged: () => void }) {
+function overviewItems(o: PlatformOverview, onChanged: () => void): CardItem[] {
   const overall = overallStatus(o.status);
   const attention = needsAttention(o.checks).length;
   const backup = o.backups.latest;
-  return (
-    <>
-      <Group label="At a glance">
-        <KpiGrid count={3}>
+  return [
+    {
+      id: "at-a-glance",
+      label: "At a glance",
+      node: (
+        <Group label="At a glance" drag>
+          <CardList screen="platform-kpis" className={kpiGridClass(3)} items={[
+            { id: "platform-status", label: "Platform status", node: (
           <Kpi
             icon={PulseIcon}
             href="#platform-health"
@@ -106,6 +128,8 @@ function OverviewRows({ o, onChanged }: { o: PlatformOverview; onChanged: () => 
             value={overall.text.charAt(0).toUpperCase() + overall.text.slice(1)}
             foot={<span>{attention === 0 ? "No check needs attention" : `${attention} ${attention === 1 ? "check needs" : "checks need"} attention`}</span>}
           />
+            ) },
+            { id: "release", label: "Release", node: (
           <Kpi
             icon={LayersIcon}
             href="#platform-health"
@@ -114,6 +138,8 @@ function OverviewRows({ o, onChanged }: { o: PlatformOverview; onChanged: () => 
             value={o.release.version}
             foot={<span>{o.release.environment} · {shortCommit(o.release.commit)}</span>}
           />
+            ) },
+            { id: "latest-backup", label: "Latest backup", node: (
           <Kpi
             icon={DatabaseIcon}
             href="/admin/platform/backups"
@@ -122,29 +148,47 @@ function OverviewRows({ o, onChanged }: { o: PlatformOverview; onChanged: () => 
             value={backup ? formatRelative(backup.startedAt) : "None"}
             foot={backup ? <span>{humanize(backup.status)} · {backup.encrypted ? "encrypted" : "not encrypted"}</span> : <span className="font-medium text-zs-warn">No backup recorded yet</span>}
           />
-        </KpiGrid>
-      </Group>
-
-      <Group label="Health and release">
-      <div id="platform-health" className="flex scroll-mt-4 flex-wrap items-stretch gap-4">
-        <Card labelledBy="h-status" className="flex-[1_1_280px]">
+            ) },
+          ]} />
+        </Group>
+      ),
+    },
+    {
+      id: "health-and-release",
+      label: "Health and release",
+      node: (
+        <Group label="Health and release" drag>
+          <div id="platform-health" className="scroll-mt-4">
+            <CardList screen="platform-health-cards" className="flex flex-wrap items-stretch gap-4" items={[
+              { id: "status", label: "Platform status", itemClass: "flex-[1_1_280px]", node: (
+        <Card labelledBy="h-status">
           <CardHead level={3} id="h-status" title="Platform status" right={<Pill tone={overall.tone}>{overall.text}</Pill>} />
           <StatusList checks={o.checks} />
           <p className="mt-3 text-xs leading-relaxed text-zs-dim">
             “Not configured” means the check is skipped on this installation. It does not mean the service passed.
           </p>
         </Card>
-        <ReleaseCard release={o.release} />
-        <ConfigCard config={o.productionConfig} />
-      </div>
-      </Group>
-
-      <Group label="Operations">
-        <OperatorControls control={o.control} onChanged={onChanged} />
-        <InfrastructureRow o={o} onRefresh={onChanged} />
-      </Group>
-    </>
-  );
+              ) },
+              { id: "release", label: "Release", itemClass: "flex-[1_1_280px]", node: <ReleaseCard release={o.release} /> },
+              { id: "production-configuration", label: "Production configuration", itemClass: "flex-[1_1_280px]", node: <ConfigCard config={o.productionConfig} /> },
+            ]} />
+          </div>
+        </Group>
+      ),
+    },
+    {
+      id: "operations",
+      label: "Operations",
+      node: (
+        <Group label="Operations" drag>
+          <CardList screen="platform-operations" className="grid gap-3" items={[
+            { id: "operator-controls", label: "Operator controls", node: <OperatorControls control={o.control} onChanged={onChanged} /> },
+            { id: "infrastructure", label: "Storage, backups and queue backlog", node: <InfrastructureRow o={o} onRefresh={onChanged} /> },
+          ]} />
+        </Group>
+      ),
+    },
+  ];
 }
 
 function DefRow({ label, children }: { label: string; children: ReactNode }) {
@@ -163,7 +207,7 @@ function ReleaseCard({ release }: { release: PlatformOverview["release"] }) {
   // Only compare when both sides name a commit; a recorded short SHA matches a longer one it prefixes.
   const differs = rec !== null && running !== "unknown" && recorded !== "" && !running.startsWith(recorded) && !recorded.startsWith(running);
   return (
-    <Card labelledBy="h-release" className="flex-[1_1_280px]">
+    <Card labelledBy="h-release">
       <CardHead level={3} id="h-release" title="Release" right={<Pill tone="info">{release.environment}</Pill>} />
       <dl className="mt-4 grid gap-3 text-sm">
         <DefRow label="Version"><Mono>{release.version}</Mono></DefRow>
@@ -209,7 +253,7 @@ function ConfigCard({ config }: { config: PlatformOverview["productionConfig"] }
     : evaluated ? <Pill tone="ok">valid</Pill>
     : <Pill>not evaluated</Pill>;
   return (
-    <Card labelledBy="h-config" className="flex-[1_1_280px]">
+    <Card labelledBy="h-config">
       <CardHead level={3} id="h-config" title="Production configuration" right={pill} />
       <p className="mt-4 flex items-baseline justify-between gap-3 text-sm">
         <span className="text-zs-dim">Mode</span><Mono className="text-zs-text">{config.mode}</Mono>
@@ -257,8 +301,9 @@ function InfrastructureRow({ o, onRefresh }: { o: PlatformOverview; onRefresh: (
   const paused = readable.filter((q) => q.paused).length;
   const ages = readable.map((q) => q.oldestWaitingAgeMs).filter((a): a is number => a !== null);
   return (
-    <div className="flex flex-wrap items-stretch gap-4">
-      <Card labelledBy="h-storage" className="flex-[1_1_280px]">
+    <CardList screen="platform-infrastructure" className="flex flex-wrap items-stretch gap-4" items={[
+      { id: "storage-and-backups", label: "Storage & backups", itemClass: "flex-[1_1_280px]", node: (
+      <Card labelledBy="h-storage">
         <CardHead level={3} id="h-storage" title="Storage & backups" right={<TextLink href="/admin/platform/backups">Open backups →</TextLink>} />
         <dl className="mt-4 grid gap-3 text-sm">
           <DefRow label="Object storage"><Pill tone={storage.tone}>{storage.label}</Pill></DefRow>
@@ -281,8 +326,9 @@ function InfrastructureRow({ o, onRefresh }: { o: PlatformOverview; onRefresh: (
           )}
         </div>
       </Card>
-
-      <Card labelledBy="h-backlog" className="flex-[1_1_280px]">
+      ) },
+      { id: "queue-backlog", label: "Queue backlog", itemClass: "flex-[1_1_280px]", node: (
+      <Card labelledBy="h-backlog">
         <CardHead level={3} id="h-backlog" title="Queue backlog" right={<TextLink href="/admin/platform/queues">Open queues →</TextLink>} />
         {noBacklogData ? (
           <div className="mt-4">
@@ -315,6 +361,7 @@ function InfrastructureRow({ o, onRefresh }: { o: PlatformOverview; onRefresh: (
           </>
         )}
       </Card>
-    </div>
+      ) },
+    ]} />
   );
 }

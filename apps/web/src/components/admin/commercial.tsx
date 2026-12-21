@@ -9,7 +9,8 @@ import { formatCount, humanize } from "./format";
 import { LicensesPanel } from "./licenses-panel";
 import { PlansPanel } from "./plans-panel";
 import { AlertIcon, ClockIcon, CoinIcon, KeyIcon, LayersIcon } from "./icons";
-import { Button, Callout, Card, Group, Kpi, KpiGrid, PageTitle, Pill, TabLabel, Tabs } from "./primitives";
+import { Button, Callout, Card, Group, Kpi, kpiGridClass, PageTitle, Pill, TabLabel, Tabs } from "./primitives";
+import { CardList } from "./sortable";
 import { ForbiddenBlock } from "./states";
 import { SubscriptionsPanel } from "./subscriptions-panel";
 import { UsagePanel } from "./usage-panel";
@@ -62,33 +63,43 @@ export function CommercialScreen({ initialTab = "plans" }: { initialTab?: Commer
       {closed ? (
         <Card><ForbiddenBlock /></Card>
       ) : (
-        <div className="grid gap-8">
-          <Group label="At a glance">
-          <KpiGrid count={5}>
+        <CardList handle screen="commercial-sections" className="grid gap-8" items={[
+          { id: "at-a-glance", label: "At a glance", node: (
+          <Group label="At a glance" drag>
+          <CardList screen="commercial-kpis" className={kpiGridClass(5)} items={[
+          { id: "release", label: "Release", node: (
             <Kpi
               icon={LayersIcon}
               label="Release"
               value={rel ? <span className="break-all text-xl min-[480px]:text-2xl">{rel.version}</span> : dash}
               foot={rel ? <span>{modeLabel(rel.productMode)} mode</span> : null}
             />
+          ) },
+          { id: "billing", label: "Billing", node: (
             <Kpi
               icon={CoinIcon}
               label="Billing"
               value={rel ? <span className="text-xl min-[480px]:text-2xl">{billingLabel(rel.billing.status)}</span> : dash}
               foot={rel ? <span>{rel.billing.provider ? `Provider: ${humanize(rel.billing.provider)}` : "No provider"}</span> : null}
             />
+          ) },
+          { id: "licensing", label: "Licensing", node: (
             <Kpi
               icon={KeyIcon}
               label="Licensing"
               value={rel ? (rel.licensingEnabled ? "On" : "Off") : dash}
               foot={rel ? <span>{rel.licensingEnabled ? "Signed licenses are verified" : "No verification key configured"}</span> : null}
             />
+          ) },
+          { id: "past-due", label: "Past due", node: (
             <Kpi
               icon={AlertIcon}
               label="Past due"
               value={pastDue !== null ? <span className={pastDue > 0 ? "text-zs-warn" : undefined}>{formatCount(pastDue)}</span> : dash}
               foot={subs ? <span>of {formatCount(subs.length)} subscriptions loaded</span> : null}
             />
+          ) },
+          { id: "overdue-trials", label: "Overdue trials", node: (
             <Kpi
               icon={ClockIcon}
               label="Overdue trials"
@@ -99,7 +110,8 @@ export function CommercialScreen({ initialTab = "plans" }: { initialTab?: Commer
                 : <span>None past their end</span>
               }
             />
-          </KpiGrid>
+          ) },
+          ]} />
 
           {data.release.status === "error" ? (
             <Callout tone="warn" title="Release information could not be loaded">
@@ -108,8 +120,9 @@ export function CommercialScreen({ initialTab = "plans" }: { initialTab?: Commer
             </Callout>
           ) : null}
           </Group>
-
-          <Group label="Plans, licenses and billing">
+          ) },
+          { id: "plans-licenses-billing", label: "Plans, licenses and billing", node: (
+          <Group label="Plans, licenses and billing" drag>
           <Tabs label="Plans & licenses sections" idPrefix={ID} tabs={tabs} value={tab} onChange={setTab} surface="page" />
           <div role="tabpanel" id={`${ID}-panel-${tab}`} aria-labelledby={`${ID}-tab-${tab}`} tabIndex={-1}>
             {tab === "plans" ? <PlansPanel data={data} /> : null}
@@ -120,7 +133,8 @@ export function CommercialScreen({ initialTab = "plans" }: { initialTab?: Commer
             {tab === "features" ? <FeaturesPanel /> : null}
           </div>
           </Group>
-        </div>
+          ) },
+        ]} />
       )}
     </div>
   );

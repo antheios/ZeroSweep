@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { DonutChart } from "@/components/admin/charts";
 import { formatCount, formatShare, humanize } from "@/components/admin/format";
-import { Card, CardHead, Pill, RoundLink, StatTile, StatTiles } from "@/components/admin/primitives";
+import { Card, CardHead, Pill, RoundLink, StatTile } from "@/components/admin/primitives";
+import { CardList } from "@/components/admin/sortable";
 import { EmptyBlock } from "@/components/admin/states";
 import type { DashboardBusiness, WindowStat } from "@/components/admin/types";
 import { cn } from "@/lib/utils";
@@ -88,11 +89,11 @@ export function OrganizationsCard({ b, total }: { b: DashboardBusiness; total: n
       empty={<EmptyBlock title="No organizations yet" />}
       segments={rows.map((r) => ({ name: humanize(r.name), n: r.n, color: ORG_COLORS[r.name] ?? NEUTRAL }))}
       tiles={
-        <StatTiles count={3} label="Organization sizes">
-          <StatTile label="Solo" value={formatCount(solo)} sub="1 member" />
-          <StatTile label="Teams" value={formatCount(teams)} sub="2+ members" />
-          <StatTile label="Demo" value={formatCount(demo)} sub="no real scans" />
-        </StatTiles>
+        <CardList screen="overview-organization-tiles" className="grid gap-2.5 grid-cols-3" items={[
+          { id: "solo", label: "Solo", node: <StatTile label="Solo" value={formatCount(solo)} sub="1 member" /> },
+          { id: "teams", label: "Teams", node: <StatTile label="Teams" value={formatCount(teams)} sub="2+ members" /> },
+          { id: "demo", label: "Demo", node: <StatTile label="Demo" value={formatCount(demo)} sub="no real scans" /> },
+        ]} />
       }
     />
   );
@@ -110,11 +111,11 @@ export function UsersCard({ b, total }: { b: DashboardBusiness; total: number })
       empty={<EmptyBlock title="No users yet" />}
       segments={rows.map((r) => ({ name: humanize(r.name), n: r.n, color: USER_COLORS[r.name] ?? NEUTRAL }))}
       tiles={
-        <StatTiles count={3} label="User activity">
-          <StatTile label="Signed in" value={formatCount(active30d)} sub={`${formatShare(active30d, total)} · 30 days`} color={ACCENT} meter={share(active30d, total)} />
-          <StatTile label="Verified" value={formatCount(verified)} sub={`${formatShare(verified, total)} · email`} color={ACCENT} meter={share(verified, total)} />
-          <StatTile label="Admins" value={formatCount(platformAdmins)} sub="platform" />
-        </StatTiles>
+        <CardList screen="overview-user-tiles" className="grid gap-2.5 grid-cols-3" items={[
+          { id: "signed-in", label: "Signed in", node: <StatTile label="Signed in" value={formatCount(active30d)} sub={`${formatShare(active30d, total)} · 30 days`} color={ACCENT} meter={share(active30d, total)} /> },
+          { id: "verified", label: "Verified", node: <StatTile label="Verified" value={formatCount(verified)} sub={`${formatShare(verified, total)} · email`} color={ACCENT} meter={share(verified, total)} /> },
+          { id: "admins", label: "Admins", node: <StatTile label="Admins" value={formatCount(platformAdmins)} sub="platform" /> },
+        ]} />
       }
     />
   );

@@ -7,6 +7,7 @@ import { LIVE_SUBSCRIPTION_STATUSES, SUBSCRIPTION_STATUSES, subscriptionTone, tr
 import { ConfirmPanel } from "./confirm-panel";
 import { formatDateUtc, humanize } from "./format";
 import { Button, Callout, Card, CardHead, Field, Mono, Pill, Select, Src, TableWrap, Td, TextInput, Th } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { SubscriptionRow, TrialRow } from "./types";
 import { postJson, useAction } from "./use-admin-data";
@@ -38,16 +39,16 @@ export function SubscriptionsPanel({ data }: { data: CommercialData }) {
   const items = data.subs.status === "ready" ? data.subs.data.items : null;
 
   return (
-    <div className="grid gap-4">
-      {notice ? (
+    <CardList screen="commercial-subscriptions" className="grid gap-4" items={[
+      ...(notice ? [{ id: "notice", label: "Notice", node: (
         <Callout tone="ok">
           <span className="flex flex-wrap items-center justify-between gap-3">
             <span>{notice}</span>
             <Button variant="ghost" onClick={() => setNotice(null)}>Dismiss</Button>
           </span>
         </Callout>
-      ) : null}
-
+      ) }] : []),
+      { id: "subscriptions", label: "Subscriptions", node: (
       <Card padded={false} labelledBy="h-subs">
         <CardHead
           className="p-5 pb-4"
@@ -117,9 +118,11 @@ export function SubscriptionsPanel({ data }: { data: CommercialData }) {
           </p>
         </div>
       </Card>
-
+      ) },
+      { id: "trials", label: "Trials", node: (
       <TrialsCard data={data} onSwept={(message) => { setNotice(message); data.reload.trials(); data.reload.subs(); }} />
-    </div>
+      ) },
+    ]} />
   );
 }
 

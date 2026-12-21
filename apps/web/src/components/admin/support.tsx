@@ -5,7 +5,8 @@ import { Chips } from "./commercial-bits";
 import { LIST_CAP } from "./commercial-data";
 import { formatCount, formatDateTimeUtc, formatRelative, shortId } from "./format";
 import { AlertIcon, CheckIcon, ClockIcon, ShieldCheckIcon } from "./icons";
-import { Button, Callout, Card, CardHead, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, TableWrap, Td, TextInput, Th } from "./primitives";
+import { Button, Callout, Card, CardHead, Group, Kpi, kpiGridClass, Mono, PageTitle, Pill, TableWrap, Td, TextInput, Th } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, ForbiddenBlock, Section, Skeleton } from "./states";
 import { effectiveSession, sessionLabel, sessionTone } from "./support-info";
 import { SessionDetail } from "./support-detail";
@@ -62,38 +63,50 @@ export function SupportScreen() {
       {closed ? (
         <Card><ForbiddenBlock /></Card>
       ) : (
-        <div className="grid gap-8">
-          <Group label="At a glance">
-          <KpiGrid count={4}>
+        <CardList handle screen="support-sections" className="grid gap-8" items={[
+          { id: "at-a-glance", label: "At a glance", node: (
+          <Group label="At a glance" drag>
+          <CardList screen="support-kpis" className={kpiGridClass(4)} items={[
+          { id: "active-now", label: "Active now", node: (
             <Kpi icon={ShieldCheckIcon} href="#support-sessions" to="the sessions" label="Active now" value={count("ACTIVE") !== null ? formatCount(count("ACTIVE")) : dash} foot={<span>Approved and inside the window</span>} />
+          ) },
+          { id: "awaiting-approval", label: "Awaiting approval", node: (
             <Kpi
               icon={ClockIcon}
               label="Awaiting approval"
               value={count("PENDING_APPROVAL") !== null ? formatCount(count("PENDING_APPROVAL")) : dash}
               foot={<span>Grant nothing until a tenant approves</span>}
             />
+          ) },
+          { id: "expired-still-open", label: "Expired, still open", node: (
             <Kpi
               icon={AlertIcon}
               label="Expired, still open"
               value={staleOpen !== null ? <span className={staleOpen > 0 ? "text-zs-warn" : undefined}>{formatCount(staleOpen)}</span> : dash}
               foot={<span>{staleOpen === null ? "Not loaded" : staleOpen > 0 ? "Close each record to match reality" : "Nothing stale"}</span>}
             />
+          ) },
+          { id: "sessions-loaded", label: "Sessions loaded", node: (
             <Kpi icon={CheckIcon} label="Sessions loaded" value={items ? formatCount(items.length) : dash} foot={items && items.length >= LIST_CAP ? <span>The API lists the {LIST_CAP} newest</span> : null} />
-          </KpiGrid>
+          ) },
+          ]} />
           </Group>
-
-          {notice ? (
+          ) },
+          ...(notice ? [{ id: "notice", label: "Notice", node: (
+            <div data-sort-handle="">
             <Callout tone="ok">
               <span className="flex flex-wrap items-center justify-between gap-3">
                 <span>{notice}</span>
                 <Button variant="ghost" onClick={() => setNotice(null)}>Dismiss</Button>
               </span>
             </Callout>
-          ) : null}
-
-          <Group label="Sessions">
-          <div id="support-sessions" className="flex scroll-mt-4 flex-wrap items-start gap-4">
-            <div className="min-w-0 flex-[3_1_480px] max-w-full">
+            </div>
+          ) }] : []),
+          { id: "sessions", label: "Sessions", node: (
+          <Group label="Sessions" drag>
+          <div id="support-sessions" className="scroll-mt-4">
+            <CardList screen="support-sessions" className="flex flex-wrap items-start gap-4" items={[
+              { id: "sessions-card", label: "Support sessions", itemClass: "flex-[3_1_480px] max-w-full", node: (
               <Card padded={false} labelledBy="h-sessions">
                 <CardHead
                   level={3}
@@ -171,10 +184,10 @@ export function SupportScreen() {
                   expiry time.
                 </p>
               </Card>
-            </div>
-
-            {current ? (
-              <div className="grid min-w-0 flex-[2_1_380px] max-w-full gap-4">
+              ) },
+              ...(current ? [{ id: "session-detail", label: "Session detail and audit trail", itemClass: "flex-[2_1_380px] max-w-full", node: (
+              <CardList screen="support-session-detail" className="grid gap-4" items={[
+                { id: "detail", label: "Session detail", node: (
                 <SessionDetail
                   key={current.id}
                   session={current}
@@ -182,12 +195,20 @@ export function SupportScreen() {
                   onClose={() => setSelected(null)}
                   onChanged={(message) => { setNotice(message); sessions.reload(); }}
                 />
+                ) },
+                { id: "audit-trail", label: "Audit trail", node: (
                 <AuditTrail key={current.organizationId} orgId={current.organizationId} orgName={nameOf(current.organizationId)} session={current} />
-              </div>
-            ) : null}
+                ) },
+              ]} />
+              ) }] : []),
+            ]} />
           </div>
           </Group>
-          <Group label="Request access">
+          ) },
+          { id: "request-access", label: "Request access", node: (
+          <Group label="Request access" drag>
+          <CardList screen="support-request" className="grid gap-3" items={[
+            { id: "request-form", label: "Request support access", node: (
           <RequestForm
             orgs={orgList}
             orgsReady={orgs.state.status === "ready"}
@@ -198,9 +219,12 @@ export function SupportScreen() {
               sessions.reload();
             }}
           />
-          <HowItWorks />
+            ) },
+            { id: "how-it-works", label: "How support access works", node: <HowItWorks /> },
+          ]} />
           </Group>
-        </div>
+          ) },
+        ]} />
       )}
     </div>
   );

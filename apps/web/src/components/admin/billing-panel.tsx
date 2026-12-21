@@ -6,6 +6,7 @@ import { LIST_CAP, type CommercialData } from "./commercial-data";
 import { billingLabel, billingTone } from "./commercial-info";
 import { formatCount } from "./format";
 import { Button, Callout, Card, CardHead, Field, Mono, Pill, TextInput } from "./primitives";
+import { CardList } from "./sortable";
 import { Section, Skeleton } from "./states";
 import type { BillingStatus } from "./types";
 import { postJson, useAction } from "./use-admin-data";
@@ -20,19 +21,22 @@ export function BillingPanel({ data }: { data: CommercialData }) {
   const manual = billing !== null && billing.status === "CONFIGURED" && billing.provider === "MANUAL_INVOICE";
 
   return (
-    <div className="grid gap-4">
+    <CardList screen="commercial-billing" className="grid gap-4" items={[
+      { id: "billing-provider", label: "Billing provider", node: (
       <Card labelledBy="h-provider">
         <CardHead id="h-provider" title="Billing provider" sub="Chosen by the deployment, not from this page." />
         <Section state={data.release} bare onRetry={data.reload.release} loading={<Skeleton className="mt-4 h-[110px]" />}>
           {({ billing: b }) => <ProviderBody billing={b} />}
         </Section>
       </Card>
-
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-[3_1_460px] max-w-full"><ManualInvoiceCard data={data} enabled={manual} known={billing !== null} /></div>
-        <div className="min-w-0 flex-[2_1_320px] max-w-full"><MovesCard /></div>
-      </div>
-    </div>
+      ) },
+      { id: "billing-row", label: "Record a manual invoice and what moves a subscription", node: (
+      <CardList screen="commercial-billing-row" className="flex flex-wrap items-start gap-4" items={[
+        { id: "manual-invoice", label: "Record a manual invoice", itemClass: "flex-[3_1_460px] max-w-full", node: <ManualInvoiceCard data={data} enabled={manual} known={billing !== null} /> },
+        { id: "what-moves-a-subscription", label: "What moves a subscription", itemClass: "flex-[2_1_320px] max-w-full", node: <MovesCard /> },
+      ]} />
+      ) },
+    ]} />
   );
 }
 

@@ -8,7 +8,8 @@ import {
   LIFECYCLE_STATES, LIFECYCLE_TRANSITIONS, MOVE_NOTES, REACTIVATABLE, isLifecycleState, lifecycleTone,
 } from "./lifecycle";
 import { AlertIcon, BuildingIcon, CheckIcon, ShieldCheckIcon } from "./icons";
-import { Button, Callout, Card, CardHead, chipClass, Group, Kpi, KpiGrid, Mono, PageTitle, Pill, Src, TableWrap, Td, TextInput, Th } from "./primitives";
+import { Button, Callout, Card, CardHead, chipClass, Group, Kpi, kpiGridClass, Mono, PageTitle, Pill, Src, TableWrap, Td, TextInput, Th } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import type { OrgDetail, OrgRow } from "./types";
 import { postJson, useAction, useAdminData } from "./use-admin-data";
@@ -66,22 +67,26 @@ export function OrganizationsScreen() {
         more="Tenant organizations on this deployment, with their lifecycle, plan and legal-hold state. Metadata only: no member passwords, integration secrets, findings or customer content."
         actions={<Button variant="primary" onClick={list.reload} disabled={list.state.status === "loading"}>Refresh</Button>}
       />
-      <div className="grid gap-8">
-        <Group label="At a glance">
-        <KpiGrid count={4}>
-          <Kpi icon={BuildingIcon} href="#org-directory" to="the organization list" label="Organizations" value={items ? formatCount(stats.total) : dash}
-            foot={items && items.length >= LIST_CAP ? <span>The {LIST_CAP} most recent</span> : null} />
-          <Kpi icon={CheckIcon} label="Active" value={items ? formatCount(stats.active) : dash} />
-          <Kpi icon={AlertIcon} label="Not active" value={items ? formatCount(notActive) : dash}
-            foot={items ? <span>{stats.suspended} suspended · {stats.cancelling} cancelling · {stats.retention} in retention</span> : null} />
-          <Kpi icon={ShieldCheckIcon} label="Legal hold" value={items ? formatCount(stats.hold) : dash}
-            foot={items ? <span>Deletion is blocked until a hold is released</span> : null} />
-        </KpiGrid>
+      <CardList handle screen="organizations-sections" className="grid gap-8" items={[
+        { id: "at-a-glance", label: "At a glance", node: (
+        <Group label="At a glance" drag>
+        <CardList screen="organizations-kpis" className={kpiGridClass(4)} items={[
+          { id: "organizations", label: "Organizations", node: <Kpi icon={BuildingIcon} href="#org-directory" to="the organization list" label="Organizations" value={items ? formatCount(stats.total) : dash}
+            foot={items && items.length >= LIST_CAP ? <span>The {LIST_CAP} most recent</span> : null} /> },
+          { id: "active", label: "Active", node: <Kpi icon={CheckIcon} label="Active" value={items ? formatCount(stats.active) : dash} /> },
+          { id: "not-active", label: "Not active", node: <Kpi icon={AlertIcon} label="Not active" value={items ? formatCount(notActive) : dash}
+            foot={items ? <span>{stats.suspended} suspended · {stats.cancelling} cancelling · {stats.retention} in retention</span> : null} /> },
+          { id: "legal-hold", label: "Legal hold", node: <Kpi icon={ShieldCheckIcon} label="Legal hold" value={items ? formatCount(stats.hold) : dash}
+            foot={items ? <span>Deletion is blocked until a hold is released</span> : null} /> },
+        ]} />
         </Group>
-
-        <Group label="Directory">
-        <div id="org-directory" className="flex scroll-mt-4 flex-wrap items-start gap-4">
-          <Card padded={false} labelledBy="h-orgs" className="flex-[3_1_560px] max-w-full">
+        ) },
+        { id: "directory", label: "Directory", node: (
+        <Group label="Directory" drag>
+        <div id="org-directory" className="scroll-mt-4">
+        <CardList screen="organizations-directory" className="flex flex-wrap items-start gap-4" items={[
+          { id: "organization-list", label: "Organizations", itemClass: "flex-[3_1_560px] max-w-full", node: (
+          <Card padded={false} labelledBy="h-orgs" className="max-w-full">
             <CardHead
               level={3}
               className="p-5 pb-4"
@@ -165,11 +170,15 @@ export function OrganizationsScreen() {
               }}
             </Section>
           </Card>
-
-          {selected ? <OrganizationDetail key={selected} id={selected} onClose={() => setSelected(null)} onChanged={list.reload} /> : null}
+          ) },
+          ...(selected ? [{ id: "organization-detail", label: "Organization details", itemClass: "flex-[2_1_360px] max-w-full", node: (
+            <OrganizationDetail key={selected} id={selected} onClose={() => setSelected(null)} onChanged={list.reload} />
+          ) }] : []),
+        ]} />
         </div>
         </Group>
-      </div>
+        ) },
+      ]} />
     </div>
   );
 }
@@ -181,7 +190,7 @@ type Pending = "suspend" | "reactivate" | "hold" | null;
 function OrganizationDetail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const detail = useAdminData<OrgDetail>(`/platform/organizations/${encodeURIComponent(id)}`);
   return (
-    <Card labelledBy="h-org" className="flex-[2_1_360px] max-w-full">
+    <Card labelledBy="h-org" className="max-w-full">
       <Section state={detail.state} bare onRetry={detail.reload} loading={<Skeleton className="h-[420px]" />}>
         {(o) => <DetailBody o={o} onClose={onClose} reload={() => { detail.reload(); onChanged(); }} />}
       </Section>

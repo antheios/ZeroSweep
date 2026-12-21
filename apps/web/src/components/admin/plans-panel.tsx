@@ -11,6 +11,7 @@ import {
 import { ConfirmPanel } from "./confirm-panel";
 import { formatDate, humanize, shortId } from "./format";
 import { Button, Callout, Card, CardHead, Dot, Field, Mono, Pill, Select, Src, TableWrap, Td, TextArea, TextInput, Th } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, LoadingBlock, Section, Skeleton } from "./states";
 import type { FeatureRow, PlanEntitlementRow, PlanRow, PlanVersionRow } from "./types";
 import { postJson, useAction, useAdminData } from "./use-admin-data";
@@ -43,24 +44,25 @@ export function PlansPanel({ data }: { data: CommercialData }) {
   const current = plans?.find((p) => p.id === selected) ?? null;
 
   return (
-    <div className="grid gap-4">
-      {notice ? (
+    <CardList screen="commercial-plans" className="grid gap-4" items={[
+      ...(notice ? [{ id: "notice", label: "Notice", node: (
         <Callout tone="ok">
           <span className="flex flex-wrap items-center justify-between gap-3">
             <span>{notice}</span>
             <Button variant="ghost" onClick={() => setNotice(null)}>Dismiss</Button>
           </span>
         </Callout>
-      ) : null}
-      {signupBlocked && signupCode ? (
+      ) }] : []),
+      ...(signupBlocked && signupCode ? [{ id: "signup-blocked", label: "Signup would be refused right now", node: (
         <Callout tone="warn" title="Signup would be refused right now">
           New signups on this deployment ({modeLabel(productMode)} mode) are given the <Mono>{signupCode}</Mono> plan,
           and that plan is not ACTIVE with a version. Until it is, the API rejects every signup.
         </Callout>
-      ) : null}
-
-      <div className="flex flex-wrap items-start gap-4">
-        <Card padded={false} labelledBy="h-plans" className="flex-[2_1_320px] max-w-full">
+      ) }] : []),
+      { id: "plans-main", label: "Plans and plan detail", node: (
+      <CardList screen="commercial-plans-main" className="flex flex-wrap items-start gap-4" items={[
+        { id: "plans-list", label: "Plans", itemClass: "flex-[2_1_320px] max-w-full", node: (
+        <Card padded={false} labelledBy="h-plans">
           <CardHead
             className="p-5 pb-4"
             id="h-plans"
@@ -100,9 +102,9 @@ export function PlansPanel({ data }: { data: CommercialData }) {
             )}
           </Section>
         </Card>
-
-        {creating || current ? (
-          <div className="grid min-w-0 flex-[3_1_480px] max-w-full gap-4">
+        ) },
+        ...(creating || current ? [{ id: "plan-detail", label: creating ? "New plan" : "Plan detail", itemClass: "flex-[3_1_480px] max-w-full", node: (
+          <>
             {creating ? (
               <NewPlanForm
                 plans={plans ?? []}
@@ -119,10 +121,11 @@ export function PlansPanel({ data }: { data: CommercialData }) {
                 onChanged={(message) => { setNotice(message); data.reload.plans(); }}
               />
             ) : null}
-          </div>
-        ) : null}
-      </div>
-
+          </>
+        ) }] : []),
+      ]} />
+      ) },
+      { id: "how-plans-work", label: "How plans work", node: (
       <Card labelledBy="h-how-plans">
         <CardHead title="How plans work" id="h-how-plans" />
         <ul className="mt-4 grid gap-4 text-sm min-[1100px]:grid-cols-3">
@@ -144,7 +147,8 @@ export function PlansPanel({ data }: { data: CommercialData }) {
           </li>
         </ul>
       </Card>
-    </div>
+      ) },
+    ]} />
   );
 }
 
@@ -166,7 +170,8 @@ function PlanDetail({
   const extraQuotaKeys = Object.keys(quotas).filter((k) => !(QUOTA_DIMENSIONS as readonly string[]).includes(k));
 
   return (
-    <>
+    <CardList screen="commercial-plan-detail" className="grid gap-4" items={[
+      { id: "plan", label: plan.name, node: (
       <Card labelledBy="h-plan" highlight>
         <CardHead
           id="h-plan"
@@ -193,7 +198,8 @@ function PlanDetail({
         </dl>
         <p className="mt-4 text-xs leading-relaxed text-zs-dim">{PLAN_STATUS_EFFECT[plan.status] ?? "Unrecognised status."}</p>
       </Card>
-
+      ) },
+      { id: "quotas", label: "Quotas", node: (
       <Card labelledBy="h-quotas" padded={false}>
         <CardHead
           className="p-5 pb-3"
@@ -226,7 +232,8 @@ function PlanDetail({
         )}
         <p className="px-5 pb-5 pt-3 text-xs leading-relaxed text-zs-dim">{QUOTA_ENFORCEMENT_NOTE}</p>
       </Card>
-
+      ) },
+      { id: "entitlements", label: "Entitlements", node: (
       <Card labelledBy="h-ents">
         <CardHead id="h-ents" title="Entitlements" sub="The features this plan version switches on." />
         {ents ? (
@@ -255,7 +262,8 @@ function PlanDetail({
           </div>
         )}
       </Card>
-
+      ) },
+      { id: "operator-actions", label: "Operator actions", node: (
       <Card labelledBy="h-plan-actions">
         <CardHead id="h-plan-actions" title="Operator actions" sub="Platform administrators only." />
         <div className="mt-3 flex flex-wrap gap-2">
@@ -298,7 +306,8 @@ function PlanDetail({
           </div>
         ) : null}
       </Card>
-    </>
+      ) },
+    ]} />
   );
 }
 

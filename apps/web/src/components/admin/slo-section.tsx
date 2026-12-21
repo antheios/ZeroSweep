@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { TickMeter } from "./charts";
 import { formatCount, formatRatio, formatTarget } from "./format";
 import { Button, Card, Pill, SectionLabel } from "./primitives";
+import { CardList } from "./sortable";
 import { EmptyBlock, Section, Skeleton } from "./states";
 import { sloLabel, sloTone } from "./tones";
 import type { SloItem } from "./types";
@@ -9,11 +10,11 @@ import type { LoadState } from "./use-admin-data";
 
 const UNMEASURED_KINDS = ["API_AVAILABILITY", "REPORT_GENERATION"];
 
-export function SloSection({ state, onRetry }: { state: LoadState<{ items: SloItem[] }>; onRetry: () => void }) {
+export function SloSection({ state, onRetry, drag }: { state: LoadState<{ items: SloItem[] }>; onRetry: () => void; drag?: boolean }) {
   return (
     <section aria-labelledby="h-slo">
       <div className="mb-3 grid gap-2">
-        <SectionLabel id="h-slo">Service level objectives</SectionLabel>
+        <SectionLabel id="h-slo" drag={drag}>Service level objectives</SectionLabel>
         <p className="text-sm text-zs-muted">Measured from persisted rows only. Where nothing was measured, the status says so and no figure is claimed.</p>
       </div>
       <Section
@@ -25,9 +26,11 @@ export function SloSection({ state, onRetry }: { state: LoadState<{ items: SloIt
           items.length === 0 ? (
             <Card><EmptyBlock title="No SLO definitions" action={<Button onClick={onRetry}>Check again</Button>} /></Card>
           ) : (
-            <div className="grid grid-cols-1 gap-4 min-[1130px]:grid-cols-3">
-              {items.map((s) => <SloCard key={`${s.kind}-${s.name}`} s={s} />)}
-            </div>
+            <CardList
+              screen="platform-slo-cards"
+              className="grid grid-cols-1 gap-4 min-[1130px]:grid-cols-3"
+              items={items.map((s) => ({ id: `${s.kind}-${s.name}`, label: s.name, node: <SloCard s={s} /> }))}
+            />
           )
         }
       </Section>
