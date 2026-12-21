@@ -21,10 +21,10 @@ export const viewport = {
 const plexSans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-sans", display: "swap" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   // The middleware stamps the request with its auth verdict so the very
   // first server paint is already the right page — no spinner, no flash.
-  const verdict = headers().get("x-zs-auth");
+  const verdict = (await headers()).get("x-zs-auth");
   const initialAuth = verdict === "valid" || verdict === "anon" ? verdict : null;
   return (
     <html lang="en">
