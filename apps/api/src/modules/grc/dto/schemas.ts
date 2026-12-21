@@ -63,7 +63,7 @@ export const collectEvidenceSchema = z.object({
   controlId: str(64),
   sourceType: str(64),
   sourceId: str(200),
-  snapshot: z.record(z.unknown()),
+  snapshot: z.record(z.string(), z.unknown()),
   classification: z.enum(["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]).optional(),
 });
 export type CollectEvidenceInput = z.infer<typeof collectEvidenceSchema>;
@@ -88,7 +88,7 @@ export type ReviewEvidenceInput = z.infer<typeof reviewEvidenceSchema>;
 export const createAssessmentSchema = z.object({
   frameworkId: str(64),
   name: str(300),
-  scope: z.record(z.unknown()).optional(),
+  scope: z.record(z.string(), z.unknown()).optional(),
   periodStart: isoDate,
   periodEnd: isoDate,
   reviewerId: optStr(64),
@@ -108,7 +108,7 @@ export const createRiskSchema = z.object({
   source: z.enum(["TECHNICAL_FINDING", "CONTROL_FAILURE", "AUDIT_FINDING", "MANUAL", "VENDOR", "BUSINESS"]),
   sourceRef: optStr(64),
   likelihood: z.number().int().min(1).max(5),
-  impacts: z.record(z.number().int().min(1).max(5)),
+  impacts: z.record(z.string(), z.number().int().min(1).max(5)),
   ownerId: optStr(64),
   reviewDate: isoDate,
   links: z.array(z.object({ linkType: z.enum(["FINDING", "ASSET", "CONTROL", "REQUIREMENT"]), linkId: str(64) })).max(50).optional(),
@@ -120,7 +120,7 @@ export const updateRiskSchema = z.object({
   description: z.string().max(4000).optional(),
   category: optStr(120),
   likelihood: z.number().int().min(1).max(5).optional(),
-  impacts: z.record(z.number().int().min(1).max(5)).optional(),
+  impacts: z.record(z.string(), z.number().int().min(1).max(5)).optional(),
   ownerId: optStr(64),
   status: z.enum(["IDENTIFIED", "ASSESSED", "TREATMENT_PLANNED", "IN_TREATMENT", "MONITORING", "ACCEPTED", "CLOSED"]).optional(),
   reviewDate: isoDate,
@@ -143,7 +143,7 @@ export type CreateTreatmentInput = z.infer<typeof createTreatmentSchema>;
 
 export const requestAcceptanceSchema = z.object({
   reason: str(2000),
-  scope: z.record(z.unknown()).optional(),
+  scope: z.record(z.string(), z.unknown()).optional(),
   compensatingControls: z.array(z.string().max(200)).max(50).optional(),
   expiresAt: z.string().datetime(),
 });
@@ -182,7 +182,7 @@ export const createAuditSchema = z.object({
   assessmentId: optStr(64),
   type: z.enum(["INTERNAL", "EXTERNAL", "READINESS", "CUSTOMER", "REGULATORY"]),
   auditorRef: optStr(300),
-  scope: z.record(z.unknown()).optional(),
+  scope: z.record(z.string(), z.unknown()).optional(),
   periodStart: isoDate,
   periodEnd: isoDate,
 });
@@ -283,7 +283,7 @@ export const restoreBundleSchema = z.object({
   mac: z.string().min(32).max(128),
   exportedAt: z.string().datetime(),
   confirm: z.boolean().optional(),
-  state: z.record(z.array(z.record(z.unknown()))),
+  state: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
 });
 export type RestoreBundleInput = z.infer<typeof restoreBundleSchema>;
 

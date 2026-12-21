@@ -29,8 +29,8 @@ export const createPolicySchema = z.object({
   timezone: z.string().min(1).max(64).default("UTC"),
   safeOnly: z.boolean().default(true),
   riskThreshold: z.number().min(0).max(100).optional(),
-  retestPolicy: z.record(z.unknown()).default({}),
-  notificationPolicy: z.record(z.unknown()).default({}),
+  retestPolicy: z.record(z.string(), z.unknown()).default({}),
+  notificationPolicy: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const updatePolicySchema = createPolicySchema.partial().extend({
@@ -94,7 +94,7 @@ export const workflowConditionSchema = z.object({
 
 export const workflowActionSchema = z.object({
   type: z.enum(["CREATE_NOTIFICATION", "ASSIGN_FINDING", "SET_PRIORITY", "REQUEST_SAFE_RETEST", "CREATE_REPORT_DRAFT", "CREATE_ANALYST_TASK", "ADD_TAG"]),
-  params: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
+  params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
 });
 
 export const createWorkflowSchema = z.object({

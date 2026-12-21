@@ -36,7 +36,7 @@ const testCaseSchema = z.object({
 const testDataSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().max(2000).optional(),
-  data: z.record(z.unknown()).optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
 });
 const authContextSchema = z.object({
   role: z.enum(["ANONYMOUS", "USER_A", "USER_B", "ADMIN_TEST"]),

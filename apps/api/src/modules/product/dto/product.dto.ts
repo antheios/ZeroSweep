@@ -36,16 +36,16 @@ export const createPlanSchema = z.object({
     featureKey: z.string().min(1).max(64),
     enabled: z.boolean(),
     limit: z.number().int().min(0).max(INT32_MAX).nullable().optional(),
-    configuration: z.record(z.unknown()).optional(),
+    configuration: z.record(z.string(), z.unknown()).optional(),
   })).max(64),
-  quotas: z.record(WHOLE_NUMBER.nullable()).optional(),
+  quotas: z.record(z.string(), WHOLE_NUMBER.nullable()).optional(),
 });
 
 export const updatePlanSchema = z.object({
   name: z.string().min(1).max(160).optional(),
   description: z.string().max(1000).optional(),
   entitlements: createPlanSchema.shape.entitlements,
-  quotas: z.record(WHOLE_NUMBER.nullable()).optional(),
+  quotas: z.record(z.string(), WHOLE_NUMBER.nullable()).optional(),
 });
 
 export const planStatusSchema = z.object({ status: z.enum(["DRAFT", "ACTIVE", "DEPRECATED", "RETIRED"]) });

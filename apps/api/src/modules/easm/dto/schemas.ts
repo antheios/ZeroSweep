@@ -121,7 +121,7 @@ export const discoverySourceResultSchema = z.object({
     url: z.string().min(1).max(2000),
     status: z.number().int().min(0).max(999).optional(),
     title: z.string().max(500).optional(),
-    headers: z.record(z.string().max(500)).optional(),
+    headers: z.record(z.string(), z.string().max(500)).optional(),
     redirectTarget: z.string().max(2000).optional(),
     technologies: z.array(z.string().max(200)).max(50).default([]),
     certificateFingerprint: z.string().max(200).optional(),

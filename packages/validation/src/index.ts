@@ -153,7 +153,7 @@ const scannerInstanceConfigSchema = z.object({
   // Prompt 11 §7/§12: logical profile → administrator-approved scanner
   // policy/config id mappings + last reported feed state. Values are
   // opaque scanner-side identifiers held as admin metadata only.
-  profiles: z.record(z.string().min(1).max(120)).optional(),
+  profiles: z.record(z.string(), z.string().min(1).max(120)).optional(),
   feedStatus: z.string().max(64).optional(),
   approvedInternal: z.boolean().optional(),
 }).strict();
@@ -252,7 +252,7 @@ export const createRepositorySchema = z.object({
   credentialReference: credentialReferenceSchema.optional(),
   snapshotManifest: z.object({
     files: z.array(sourceFileEntrySchema).max(20000),
-    manifests: z.record(z.string().max(64 * 1024)).default({}),
+    manifests: z.record(z.string(), z.string().max(64 * 1024)).default({}),
     commitSha: z.string().max(64).optional(),
     branch: z.string().max(200).optional(),
   }).strict().optional(),
@@ -332,7 +332,7 @@ export const ingestRuntimeEventSchema = z.object({
   rule: z.string().min(1).max(300),
   priority: z.enum(["EMERGENCY", "ALERT", "CRITICAL", "ERROR", "WARNING", "NOTICE", "INFORMATIONAL", "DEBUG"]),
   time: z.string().max(64), // ISO timestamp from the sensor
-  outputFields: z.record(z.union([z.string().max(2000), z.number(), z.boolean(), z.null()])).default({}),
+  outputFields: z.record(z.string(), z.union([z.string().max(2000), z.number(), z.boolean(), z.null()])).default({}),
 }).strict();
 export type IngestRuntimeEventInput = z.input<typeof ingestRuntimeEventSchema>;
 

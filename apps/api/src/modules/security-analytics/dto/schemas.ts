@@ -8,7 +8,7 @@ export const dateRangeSchema = z.object({
 
 export const searchRequestSchema = z.object({
   query: z.string().max(512).default(""),
-  filters: z.record(z.unknown()).optional(),
+  filters: z.record(z.string(), z.unknown()).optional(),
   sort: z.enum(["relevance", "risk", "severity", "recent", "oldest", "criticality"]).default("relevance"),
   cursor: z.string().max(256).optional(),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
@@ -18,12 +18,12 @@ export const searchRequestSchema = z.object({
 export const savedQuerySchema = z.object({
   name: z.string().min(1).max(120),
   queryText: z.string().min(1).max(512),
-  filters: z.record(z.unknown()).optional(),
+  filters: z.record(z.string(), z.unknown()).optional(),
   visibility: z.enum(["PRIVATE", "WORKSPACE"]).default("PRIVATE"),
 });
 
 export const ingestBatchSchema = z.object({
-  events: z.array(z.record(z.unknown())).min(1).max(500),
+  events: z.array(z.record(z.string(), z.unknown())).min(1).max(500),
 });
 
 export const exportSchema = z.object({

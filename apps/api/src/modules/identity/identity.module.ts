@@ -28,7 +28,7 @@ import {
   imports: [
     AuditModule,
     AuthModule,
-    JwtModule.register({ secret: loadEnv().JWT_SECRET, signOptions: { expiresIn: loadEnv().JWT_EXPIRES_IN } }),
+    JwtModule.register({ secret: loadEnv().JWT_SECRET, signOptions: { expiresIn: loadEnv().JWT_EXPIRES_IN as `${number}${"s" | "m" | "h" | "d"}` } }),
   ],
   controllers: [
     IdentityAuthController, IdentityOrganizationsController, InvitationsController,

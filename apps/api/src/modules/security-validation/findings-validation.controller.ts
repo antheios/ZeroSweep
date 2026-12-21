@@ -12,7 +12,7 @@ const validateSchema = z.object({
   validatorSlug: z.string().min(1).max(128).optional(),
   technique: z.string().min(1).max(128).optional(),
   reason: z.string().max(2000).optional(),
-  parameters: z.record(z.union([z.string().max(512), z.number(), z.boolean()])).optional(),
+  parameters: z.record(z.string(), z.union([z.string().max(512), z.number(), z.boolean()])).optional(),
   idempotencyKey: z.string().min(1).max(128).optional(),
   allowDuplicate: z.boolean().optional(),
   environment: z.enum(["PRODUCTION", "LAB"]).optional(),
@@ -21,7 +21,7 @@ const validateSchema = z.object({
 const manualSchema = z.object({
   description: z.string().min(1).max(20000),
   outcome: z.enum(["VERIFIED", "NOT_REPRODUCED", "INCONCLUSIVE"]).optional(),
-  evidence: z.record(z.unknown()).optional(),
+  evidence: z.record(z.string(), z.unknown()).optional(),
   notes: z.string().max(20000).optional(),
 }).strict();
 

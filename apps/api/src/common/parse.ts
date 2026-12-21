@@ -1,9 +1,9 @@
 import { BadRequestException } from "@nestjs/common";
-import type { ZodSchema } from "zod";
+import type { ZodType } from "zod";
 
 /** Validate untrusted input at the trust boundary; errors are safe messages,
  *  never stack traces or internals. */
-export function parseOrThrow<T>(schema: ZodSchema<T>, data: unknown): T {
+export function parseOrThrow<T>(schema: ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);
   if (!result.success) {
     throw new BadRequestException({

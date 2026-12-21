@@ -40,8 +40,8 @@ const importSchema = z.object({ scanner: z.enum(["nessus-professional", "greenbo
 const commitSchema = z.object({ payload: z.string().min(1).max(12_000_000), scanId: z.string().min(1) });
 const slaPolicySchema = z.object({
   name: z.string().min(1).max(120),
-  byPriority: z.record(z.number().positive().max(24 * 365)).optional(),
-  bySeverity: z.record(z.number().positive().max(24 * 365)).optional(),
+  byPriority: z.record(z.string(), z.number().positive().max(24 * 365)).optional(),
+  bySeverity: z.record(z.string(), z.number().positive().max(24 * 365)).optional(),
 });
 
 @Controller("vulnerabilities")

@@ -9,7 +9,7 @@ import { JwtStrategy } from "./jwt.strategy";
 @Module({
   imports: [
     PassportModule,
-    JwtModule.register({ secret: loadEnv().JWT_SECRET, signOptions: { expiresIn: loadEnv().JWT_EXPIRES_IN } }),
+    JwtModule.register({ secret: loadEnv().JWT_SECRET, signOptions: { expiresIn: loadEnv().JWT_EXPIRES_IN as `${number}${"s" | "m" | "h" | "d"}` } }),
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],

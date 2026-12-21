@@ -36,7 +36,7 @@ const createSchema = z.object({
   validatorSlug: z.string().min(1).max(128).optional(),
   technique: z.string().min(1).max(128).optional(),
   reason: z.string().max(2000).optional(),
-  parameters: z.record(z.union([z.string().max(512), z.number(), z.boolean()])).optional(),
+  parameters: z.record(z.string(), z.union([z.string().max(512), z.number(), z.boolean()])).optional(),
   budget: budgetSchema.optional(),
   idempotencyKey: z.string().min(1).max(128).optional(),
   allowDuplicate: z.boolean().optional(),

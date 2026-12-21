@@ -9,7 +9,7 @@ import { z } from "zod";
 
 const SECRET_SHAPED = /(-----BEGIN [A-Z ]*PRIVATE KEY-----|^(gh[pousr]|glpat-|xox[baprs]-|AKIA)[A-Za-z0-9_-]{8,})/;
 
-export const nonSecretConfig = z.record(z.unknown()).superRefine((config, ctx) => {
+export const nonSecretConfig = z.record(z.string(), z.unknown()).superRefine((config, ctx) => {
   const walk = (value: unknown, path: string): void => {
     if (typeof value === "string" && SECRET_SHAPED.test(value)) {
       ctx.addIssue({
@@ -89,9 +89,9 @@ export const updateRepositoryPolicySchema = z.object({
 
 export const createGatePolicySchema = z.object({
   name: z.string().min(1).max(200),
-  repositorySelector: z.record(z.unknown()).optional(),
-  branchSelector: z.record(z.unknown()).optional(),
-  rules: z.array(z.record(z.unknown())).max(50),
+  repositorySelector: z.record(z.string(), z.unknown()).optional(),
+  branchSelector: z.record(z.string(), z.unknown()).optional(),
+  rules: z.array(z.record(z.string(), z.unknown())).max(50),
   scannerFailureBehavior: z.enum(["FAIL_CLOSED", "WARN", "FAIL_OPEN"]).optional(),
 });
 
