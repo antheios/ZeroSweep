@@ -75,6 +75,11 @@ export function UsersScreen() {
     detailRef.current?.scrollIntoView({ block: phone ? "start" : "nearest", behavior: reduce ? "auto" : "smooth" });
   }, []);
   useEffect(() => { if (selected) showDetail(); }, [selected, showDetail]);
+  // Arriving from Overview's Recent users (?user=<id>) opens that account.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("user");
+    if (id) setSelected(id);
+  }, []);
 
   return (
     <div>
