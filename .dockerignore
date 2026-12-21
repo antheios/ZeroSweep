@@ -11,4 +11,5 @@ coverage
 .env.*
 deploy
 docs
-scripts
+services/free-scan/tests
+services/free-scan/docs
