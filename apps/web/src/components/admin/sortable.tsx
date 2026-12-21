@@ -23,7 +23,7 @@ export function useScreenLayout(screen: string, spec: Layout) {
 }
 
 /** What a press must not start a drag from: things that do something when pressed, and the chart's own plot (it reads the pointer). */
-const INTERACTIVE = 'a[href],button,input,select,textarea,summary,label,table,iframe,[role="tab"],[role="switch"],[role="slider"],[role="dialog"],[contenteditable="true"],[data-no-drag],.zs-plot-touch,.zs-plot-scroll';
+const INTERACTIVE = 'a[href],button,input,select,textarea,summary,details,label,table,iframe,[role="button"],[role="tab"],[role="switch"],[role="slider"],[role="dialog"],[aria-expanded],[aria-haspopup],[contenteditable="true"],[data-no-drag],.zs-plot-touch,.zs-plot-scroll';
 /** The presses a group has already taken, so the group around it does not take them again. */
 const taken = new WeakSet<Event>();
 /** One drag at a time, whichever group. */
@@ -183,6 +183,8 @@ export function SortGroup({ ids, onReorder, children, className, itemClass, hand
       item.classList.add("zs-lifted", "zs-held");
       item.style.transition = "scale 160ms ease";
       document.addEventListener("touchmove", blockScroll, { passive: false });
+      document.addEventListener("contextmenu", blockDefault);
+      document.addEventListener("selectstart", blockDefault);
       try { navigator.vibrate?.(10); } catch { /* not every browser has it */ }
       raf = requestAnimationFrame(frame);
     };
@@ -190,6 +192,10 @@ export function SortGroup({ ids, onReorder, children, className, itemClass, hand
     const finish = (commit: boolean) => {
       cancelAnimationFrame(raf);
       stopWatching();
+      // the click that follows letting go of a real drag must not open or close whatever is under the finger
+      const swallowClick = (ev: MouseEvent) => { ev.preventDefault(); ev.stopPropagation(); };
+      document.addEventListener("click", swallowClick, { capture: true, once: true });
+      window.setTimeout(() => document.removeEventListener("click", swallowClick, { capture: true }), 350);
       busy = false;
       root.classList.remove("zs-dragging");
       const original = live.current.ids;
@@ -239,10 +245,8 @@ export function SortGroup({ ids, onReorder, children, className, itemClass, hand
     window.addEventListener("pointercancel", onCancel);
     window.addEventListener("keydown", onKey, true);
     if (touch) {
-      // a finger scrolls the page unless it stays down long enough to pick the card up; until then, nothing here changes how the page behaves
-      document.addEventListener("contextmenu", blockDefault);
-      document.addEventListener("selectstart", blockDefault);
-      root.classList.add("zs-dragging");
+      // a finger scrolls the page unless it stays down long enough to pick the card up; until then, nothing here changes how the page behaves:
+      // no dragging class, no context-menu or selection blockers on a plain tap, so a single tap always opens/closes what it lands on
       timer = window.setTimeout(activate, HOLD_MS);
     }
   };

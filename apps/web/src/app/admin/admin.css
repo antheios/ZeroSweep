@@ -477,6 +477,8 @@
   .zs-admin [data-sort-id] :is(table, input, textarea, select, .zs-plot-touch, [data-no-drag]) { cursor: auto; }
 }
 .zs-admin [data-sort-id] { -webkit-touch-callout: none; }
+/* one tap opens or closes: no double-tap-zoom wait and no hover-first tap on controls */
+.zs-admin :is(a, button, summary, label, input, select, textarea, [role="button"], [role="tab"], [role="switch"], [role="slider"]) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
 .zs-admin .zs-lifted { position: relative; z-index: 60; }
 .zs-admin .zs-held { scale: 1.025; }
